@@ -92,6 +92,8 @@ See [PHASE_3_MAPPING.md](./PHASE_3_MAPPING.md) for field-level mappings,
 settlement constraints, and the RPC/cursor contract.
 All migrations after Phase 1 must be reviewed and applied in order before
 using this client against a hosted project; this change does not apply them.
+The hash-schema correction uses PostgreSQL's built-in SHA-256, so sync does
+not depend on which schema contains Supabase's `pgcrypto` extension.
 Existing local betting records are assumed to be in USD, as confirmed by the
 project owner. The client must use that assumption explicitly when mapping
 them; no existing amounts are converted.
@@ -114,6 +116,9 @@ in version order. `scripts/test-phase4-end-to-end.mjs` requires
 local PostgreSQL instance; set `PGHOST`, `PGPORT`, `PGUSER` and optionally
 `PSQL`. It creates and removes synthetic users and local SQLite devices.
 Never point these tests at a hosted or shared production database.
+To test compatibility with existing receipt hashes, install `pgcrypto` in an
+`extensions` schema in the disposable test database, apply all migrations, and
+run `scripts/test-phase4-sync-hash.sql` there.
 
 The PostgreSQL contract and SQLite integration tests use synthetic users. They
 do not replace real Supabase Auth, real-device, or hosted-project validation.
