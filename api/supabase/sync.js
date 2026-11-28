@@ -138,10 +138,18 @@ export const syncPlayers = async (db, supabase) => {
         }
 
         await db.withTransactionAsync(async () => {
+            if (players.some((player) => typeof player.isActive === 'boolean')) {
+                await db.runAsync('UPDATE Players SET isActive = 0', []);
+            }
             for (const player of players) {
                 await db.runAsync(
-                    'INSERT INTO Players (id, name, position, number, image, teamId) VALUES (?, ?, ?, ?, ?, ?)',
-                    [player.id, player.name, player.position, player.number, player.image, player.teamId]
+                    `INSERT INTO Players (id, name, position, number, image, teamId, isActive)
+                     VALUES (?, ?, ?, ?, ?, ?, ?)
+                     ON CONFLICT(id) DO UPDATE SET
+                        name = excluded.name, position = excluded.position, number = excluded.number,
+                        image = excluded.image, teamId = excluded.teamId, isActive = excluded.isActive`,
+                    [player.id, player.name, player.position, player.number, player.image, player.teamId,
+                        player.isActive === false ? 0 : 1]
                 );
             }
         });
@@ -149,6 +157,7 @@ export const syncPlayers = async (db, supabase) => {
         console.log('Players synced successfully');
     } catch (error) {
         console.error('Error syncing players:', error);
+        throw error;
     }
 }
 

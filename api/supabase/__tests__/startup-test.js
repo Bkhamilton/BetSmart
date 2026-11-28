@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { checkForUpdates } from '../startup';
-import { syncSeasons, updateGameInfo } from '../sync';
+import { syncPlayers, syncSeasons, updateGameInfo } from '../sync';
 import { getAllUpcomingGames } from '../Games';
 import { getAllUpcomingGames as getLocalUpcomingGames } from '@/db/general/Games';
 import { getLastUpdatedMarket as getLocalLastUpdatedMarket } from '@/db/api/BetMarkets';
@@ -12,6 +12,7 @@ jest.mock('@react-native-async-storage/async-storage', () => ({
 }));
 jest.mock('../sync', () => ({
   syncSeasons: jest.fn(),
+  syncPlayers: jest.fn(),
   updateGameInfo: jest.fn(),
   updateMarkets: jest.fn(),
 }));
@@ -35,6 +36,7 @@ beforeEach(() => {
 test('syncs seasons before refreshing games when they change on the same day', async () => {
   syncSeasons.mockResolvedValue(true);
   await checkForUpdates({}, {});
+  expect(syncPlayers).toHaveBeenCalledTimes(1);
   expect(updateGameInfo).toHaveBeenCalledTimes(1);
   expect(syncSeasons.mock.invocationCallOrder[0]).toBeLessThan(updateGameInfo.mock.invocationCallOrder[0]);
   expect(AsyncStorage.setItem).toHaveBeenCalledWith('lastSyncDate', await AsyncStorage.getItem());
@@ -44,6 +46,19 @@ test('does not refresh games solely for unchanged seasons', async () => {
   await checkForUpdates({}, {});
   expect(syncSeasons).toHaveBeenCalledTimes(1);
   expect(updateGameInfo).not.toHaveBeenCalled();
+});
+
+test('still checks games if roster synchronization fails', async () => {
+  syncPlayers.mockRejectedValue(new Error('offline'));
+  syncSeasons.mockResolvedValue(true);
+  const errorLog = jest.spyOn(console, 'error').mockImplementation(() => {});
+  try {
+    await checkForUpdates({}, {});
+    expect(updateGameInfo).toHaveBeenCalledTimes(1);
+    expect(errorLog).toHaveBeenCalled();
+  } finally {
+    errorLog.mockRestore();
+  }
 });
 
 test('does not refresh games or advance the sync date if season sync fails', async () => {

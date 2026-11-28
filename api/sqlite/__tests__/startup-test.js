@@ -3,6 +3,7 @@ import { initializeDatabase } from '../startup';
 import { createTables } from '../createTables';
 import { migrateGameReferenceConstraints } from '../gameReferenceMigration';
 import { migrateLinePlacementSnapshot } from '../linePlacementMigration';
+import { migratePlayerRosterStatus } from '../playerRosterMigration';
 import { syncInitialData, checkForUpdates } from '@/api/supabase/startup';
 import { supabase } from '@/services/supabase';
 
@@ -13,6 +14,7 @@ jest.mock('@react-native-async-storage/async-storage', () => ({
 jest.mock('../createTables', () => ({ createTables: jest.fn() }));
 jest.mock('../gameReferenceMigration', () => ({ migrateGameReferenceConstraints: jest.fn() }));
 jest.mock('../linePlacementMigration', () => ({ migrateLinePlacementSnapshot: jest.fn() }));
+jest.mock('../playerRosterMigration', () => ({ migratePlayerRosterStatus: jest.fn() }));
 jest.mock('@/api/supabase/startup', () => ({
   syncInitialData: jest.fn(),
   checkForUpdates: jest.fn(),
@@ -33,6 +35,8 @@ it('initializes local schema on every launch without a backend or data reset', a
   expect(migrateGameReferenceConstraints).toHaveBeenCalledWith(db);
   expect(migrateLinePlacementSnapshot).toHaveBeenCalledTimes(2);
   expect(migrateLinePlacementSnapshot).toHaveBeenCalledWith(db);
+  expect(migratePlayerRosterStatus).toHaveBeenCalledTimes(2);
+  expect(migratePlayerRosterStatus).toHaveBeenCalledWith(db);
   expect(db.execAsync).not.toHaveBeenCalled();
   expect(syncInitialData).not.toHaveBeenCalled();
   expect(checkForUpdates).not.toHaveBeenCalled();

@@ -3,6 +3,7 @@ import { supabase } from '@/services/supabase';
 import { createTables } from '@/api/sqlite/createTables';
 import { migrateGameReferenceConstraints } from './gameReferenceMigration';
 import { migrateLinePlacementSnapshot } from './linePlacementMigration';
+import { migratePlayerRosterStatus } from './playerRosterMigration';
 import { syncInitialData, checkForUpdates } from '@/api/supabase/startup';
 
 // Always create missing local schema without deleting existing betting history.
@@ -13,6 +14,7 @@ export const initializeDatabase = async (db) => {
     // on this same connection without unrelated app queries interleaving.
     await migrateGameReferenceConstraints(db);
     await migrateLinePlacementSnapshot(db);
+    await migratePlayerRosterStatus(db);
     if (!supabase) {
         console.info('Supabase is not configured. Starting with local data only.');
         return;

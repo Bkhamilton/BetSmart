@@ -61,7 +61,58 @@ client API key, and restart Expo. Only put publishable/anon client credentials i
 
 When connected, the app syncs seasons on startup before checking for game
 updates. New and changed seasons update local SQLite without deleting existing
-season records or betting history.
+season records or betting history. It also syncs player rosters on startup;
+inactive players remain stored locally but are hidden from team selection.
+
+### Standalone roster refresh
+
+`services/roster-refresh.mjs` updates Supabase player rosters outside Expo.
+It requires a premium TheSportsDB key: the free player-list endpoint is
+limited to 10 players per team. The script looks up teams by name and league,
+then fetches players by TheSportsDB team ID. Team-name mismatches must be
+resolved before a league can be refreshed.
+
+1. Back up the target database and review and apply
+   `services/roster-refresh.sql` once in that project's SQL editor. It adds
+   provider IDs and active status to `Players` and installs a service-role-only
+   transactional function. Existing IDs are preserved by matching legacy
+   players by exact name and team, or by a unique name and position or unique
+   name within their league for transfers; ambiguous matches fail.
+2. Provide `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, and `SPORTSDB_API_KEY`
+   as private server-side environment variables. Never put private credentials
+   in `EXPO_PUBLIC_*` variables or ship them with the app.
+3. Validate provider responses without modifying Supabase:
+
+   ```sh
+   node --env-file=.env services\roster-refresh.mjs --leagues NBA,NFL,MLB,NHL --dry-run
+   ```
+
+4. Remove `--dry-run` to update those four leagues. Use, for example,
+   `--leagues NFL,NHL` for a subset, or `--all` for every Supabase league
+   with teams. Explicitly selected leagues without teams fail; `--all` skips
+   them. Each league is committed separately, so a later failure does not
+   undo earlier leagues.
+
+The script excludes coaches, managers, and players explicitly marked retired
+or free agents; blank statuses are retained. Players absent from a successful
+league refresh are marked inactive, not deleted. It checks every team's
+response, unique IDs, and minimum roster sizes before applying a league, but
+TheSportsDB does not guarantee completeness or freshness. Review its coverage
+and your backup before running: a plausible but incomplete response can still
+incorrectly hide players. The script makes roughly two provider requests per
+team, throttled to stay below the documented premium rate limit; it does not
+configure a schedule. Entries listing a different current team are ignored
+only when the same player appears on that reported team's roster.
+
+Updated app installations download all player pages on startup and hide
+inactive and local-only players in selection without deleting their local rows.
+Older app versions do not filter inactive
+players or refresh existing local rosters automatically.
+
+Run the service tests with `node --test services\__tests__\roster-refresh.test.mjs`.
+The PostgreSQL transaction test in `services\__tests__\roster-refresh.sql`
+must only be run against a new, disposable database named
+`roster_refresh_test`; it creates roles and reference tables.
 
 ### Standalone market refresh
 

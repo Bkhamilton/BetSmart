@@ -37,6 +37,11 @@ export const checkForUpdates2 = async (db, supabase) => {
 
 export const checkForUpdates = async (db, supabase) => {
     try {
+        await syncPlayers(db, supabase);
+    } catch (error) {
+        console.error('Error refreshing local rosters:', error);
+    }
+    try {
 
         const seasonsChanged = await syncSeasons(db, supabase);
         const date = new Date();
