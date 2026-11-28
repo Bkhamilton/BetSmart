@@ -116,6 +116,7 @@ export const createGeneralTables = async (db) => {
             number TEXT NOT NULL,
             image TEXT,
             teamId INTEGER NOT NULL,
+            isActive INTEGER NOT NULL DEFAULT 1,
             FOREIGN KEY(teamId) REFERENCES Teams(id)
         );
     `);

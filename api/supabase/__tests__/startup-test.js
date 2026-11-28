@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { checkForUpdates } from '../startup';
-import { syncSeasons, updateGameInfo } from '../sync';
+import { checkForUpdates, syncInitialData } from '../startup';
+import { syncPlayers, syncSeasons, updateGameInfo } from '../sync';
 import { getAllUpcomingGames } from '../Games';
 import { getAllUpcomingGames as getLocalUpcomingGames } from '@/db/general/Games';
 import { getLastUpdatedMarket as getLocalLastUpdatedMarket } from '@/db/api/BetMarkets';
@@ -12,6 +12,17 @@ jest.mock('@react-native-async-storage/async-storage', () => ({
 }));
 jest.mock('../sync', () => ({
   syncSeasons: jest.fn(),
+  syncPlayers: jest.fn(),
+  syncBookies: jest.fn(),
+  syncLeagues: jest.fn(),
+  syncTeams: jest.fn(),
+  syncLeagueProps: jest.fn(),
+  syncLeaguePropsInfo: jest.fn(),
+  syncGames: jest.fn(),
+  syncBetTypes: jest.fn(),
+  syncBetTargets: jest.fn(),
+  syncBetFormats: jest.fn(),
+  syncBetMarkets: jest.fn(),
   updateGameInfo: jest.fn(),
   updateMarkets: jest.fn(),
 }));
@@ -25,6 +36,7 @@ beforeEach(() => {
   const now = new Date();
   const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
   AsyncStorage.getItem.mockResolvedValue(today);
+  syncPlayers.mockResolvedValue();
   syncSeasons.mockResolvedValue(false);
   getAllUpcomingGames.mockResolvedValue([]);
   getLocalUpcomingGames.mockResolvedValue([]);
@@ -35,9 +47,28 @@ beforeEach(() => {
 test('syncs seasons before refreshing games when they change on the same day', async () => {
   syncSeasons.mockResolvedValue(true);
   await checkForUpdates({}, {});
+  expect(syncPlayers).toHaveBeenCalledTimes(1);
   expect(updateGameInfo).toHaveBeenCalledTimes(1);
   expect(syncSeasons.mock.invocationCallOrder[0]).toBeLessThan(updateGameInfo.mock.invocationCallOrder[0]);
   expect(AsyncStorage.setItem).toHaveBeenCalledWith('lastSyncDate', await AsyncStorage.getItem());
+});
+
+test('syncs players during initial data loading', async () => {
+  await syncInitialData({}, {});
+  expect(syncPlayers).toHaveBeenCalledTimes(1);
+});
+
+test('checks games even when player sync fails', async () => {
+  syncPlayers.mockRejectedValue(new Error('offline'));
+  syncSeasons.mockResolvedValue(true);
+  const errorLog = jest.spyOn(console, 'error').mockImplementation(() => {});
+  try {
+    await checkForUpdates({}, {});
+    expect(updateGameInfo).toHaveBeenCalledTimes(1);
+    expect(errorLog).toHaveBeenCalled();
+  } finally {
+    errorLog.mockRestore();
+  }
 });
 
 test('does not refresh games solely for unchanged seasons', async () => {

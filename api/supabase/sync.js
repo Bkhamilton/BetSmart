@@ -133,22 +133,49 @@ export const syncPlayers = async (db, supabase) => {
     try {
         const players = await getAllPlayers(supabase);
         if (players.length === 0) {
-            console.log('No players to sync');
+            console.warn('Supabase returned no players; keeping the existing local roster');
             return;
         }
 
         await db.withTransactionAsync(async () => {
-            for (const player of players) {
+            await db.runAsync('CREATE TEMP TABLE IF NOT EXISTS roster_sync_ids (id INTEGER PRIMARY KEY)');
+            await db.runAsync('DELETE FROM roster_sync_ids');
+            const batchSize = 100;
+            for (let start = 0; start < players.length; start += batchSize) {
+                const batch = players.slice(start, start + batchSize);
+                const values = batch.map(() => '(?, ?, ?, ?, ?, ?, ?)').join(', ');
                 await db.runAsync(
-                    'INSERT INTO Players (id, name, position, number, image, teamId) VALUES (?, ?, ?, ?, ?, ?)',
-                    [player.id, player.name, player.position, player.number, player.image, player.teamId]
+                    `INSERT INTO Players (id, name, position, number, image, teamId, isActive)
+                     VALUES ${values}
+                     ON CONFLICT(id) DO UPDATE SET
+                         name = excluded.name, position = excluded.position, number = excluded.number,
+                         image = excluded.image, teamId = excluded.teamId, isActive = excluded.isActive
+                     WHERE Players.name IS NOT excluded.name
+                        OR Players.position IS NOT excluded.position
+                        OR Players.number IS NOT excluded.number
+                        OR Players.image IS NOT excluded.image
+                        OR Players.teamId IS NOT excluded.teamId
+                        OR Players.isActive IS NOT excluded.isActive`,
+                    batch.flatMap((player) => [
+                        player.id, player.name, player.position, player.number, player.image,
+                        player.teamId, player.isActive ? 1 : 0,
+                    ])
+                );
+                await db.runAsync(
+                    `INSERT INTO roster_sync_ids (id) VALUES ${batch.map(() => '(?)').join(', ')}`,
+                    batch.map((player) => player.id)
                 );
             }
+            await db.runAsync(
+                'UPDATE Players SET isActive = 0 WHERE isActive != 0 AND id NOT IN (SELECT id FROM roster_sync_ids)'
+            );
+            await db.runAsync('DROP TABLE roster_sync_ids');
         });
 
         console.log('Players synced successfully');
     } catch (error) {
         console.error('Error syncing players:', error);
+        throw error;
     }
 }
 

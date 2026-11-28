@@ -173,6 +173,7 @@ This document provides a comprehensive overview of the database schema used in t
     -   `number`: Jersey number of the player.
     -   `image`: URL of the player's image.
     -   `teamId`: Identifier for the team the player belongs to (Foreign Key).
+    -   `isActive`: Whether the player is available for current roster selection. Inactive rows are retained locally.
 
 ### 18. Leagues
 

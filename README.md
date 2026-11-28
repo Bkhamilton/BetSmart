@@ -61,7 +61,13 @@ client API key, and restart Expo. Only put publishable/anon client credentials i
 
 When connected, the app syncs seasons on startup before checking for game
 updates. New and changed seasons update local SQLite without deleting existing
-season records or betting history.
+season records or betting history. Player rosters are downloaded on initial
+setup and each subsequent startup. Player IDs are upserted into local SQLite;
+inactive and local-only players remain stored but are hidden from team
+selection. A failed or empty player download leaves the existing local roster
+unchanged. This requires the Supabase `Players.isActive` boolean column; errors
+are logged and the app continues using local data. Rosters are not refreshed
+while the app remains open, and existing installations need an app update.
 
 ### Standalone market refresh
 
