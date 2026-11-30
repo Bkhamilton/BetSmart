@@ -32,6 +32,10 @@ app/
 - **Notifications**: Receive notifications for upcoming events, bet outcomes, and important updates.
 - **Customization**: Personalize your BetSmart experience by choosing your preferred theme and layout.
 
+In Settings, Appearance follows the device by default. Turn off Use Default to
+choose light or dark mode. The choice is stored on the device, not synced to
+other devices or accounts.
+
 ## Development
 
 Use a Node.js version supported by `package.json` (`engines.node`); `.nvmrc`

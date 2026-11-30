@@ -1,5 +1,3 @@
-import { StatusBar } from 'expo-status-bar';
-import { Platform } from 'react-native';
 import React, { useState } from 'react';
 import { useRouter } from 'expo-router';
 import { View } from '@/components/Themed';
@@ -48,7 +46,6 @@ export default function OnboardingScreen() {
           onComplete={handleComplete}
         />
       )}
-      <StatusBar style={Platform.OS === 'ios' ? 'light' : 'auto'} />
     </View>
   );
 }

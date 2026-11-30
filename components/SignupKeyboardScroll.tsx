@@ -5,15 +5,17 @@ import {
 } from 'react-native';
 import { TextInput, useThemeColor, type TextInputProps } from '@/components/Themed';
 
-const FocusContext = createContext<(input: NativeTextInput | null) => void>(() => {});
+type InputRef = React.ComponentRef<typeof NativeTextInput>;
+
+const FocusContext = createContext<(input: InputRef | null) => void>(() => {});
 const FIELD_MARGIN = 16;
 
 // Android uses its resized activity/modal window; iOS needs a keyboard-aware
 // viewport. Measure the actual viewport instead of assuming a keyboard height.
 export function SignupKeyboardScroll({ children, style, ...props }: ScrollViewProps) {
-  const scroll = useRef<ScrollView>(null);
-  const viewport = useRef<View>(null);
-  const focused = useRef<NativeTextInput | null>(null);
+  const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const viewport = useRef<React.ComponentRef<typeof View>>(null);
+  const focused = useRef<InputRef | null>(null);
   const offset = useRef(0);
   const frame = useRef<number | null>(null);
   const backgroundColor = useThemeColor({}, 'background');
@@ -82,7 +84,7 @@ export function SignupKeyboardScroll({ children, style, ...props }: ScrollViewPr
 }
 
 export function SignupInput({ onFocus, ...props }: TextInputProps) {
-  const input = useRef<NativeTextInput>(null);
+  const input = useRef<InputRef>(null);
   const focus = useContext(FocusContext);
   return <TextInput {...props} ref={input} onFocus={event => {
     focus(input.current);

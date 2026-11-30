@@ -18,6 +18,7 @@ import useAuthState from '@/hooks/useAuthState';
 import AboutModal from '@/components/Modals/AboutModal';
 import HelpModal from '@/components/Modals/HelpModal';
 import PrivacySettings from '@/components/Modals/PrivacySettings';
+import AppearanceSettings from '@/components/Profile/Settings/AppearanceSettings';
 
 export default function SettingsScreen() {
 
@@ -172,6 +173,7 @@ export default function SettingsScreen() {
                     <Text style={styles.settingsHeaderText}>Settings</Text>
                 </View>
                 {authError ? <Text style={{ color: '#c62828', paddingHorizontal: 20 }}>{authError}</Text> : null}
+                <AppearanceSettings />
                 <ClearView>
                     <View style={styles.accountHeader}>
                         <Text style={styles.accountHeaderText}>Account</Text>

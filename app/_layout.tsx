@@ -11,6 +11,8 @@ import { UserContextProvider } from '@/contexts/UserContext';
 import { DBContextProvider } from '@/contexts/DBContext';
 import { SupabaseContextProvider } from '@/contexts/SupabaseContext';
 import { HistorySyncProvider } from '@/contexts/HistorySyncContext';
+import { AppearanceProvider } from '@/contexts/AppearanceProvider';
+import { StatusBar } from 'expo-status-bar';
 
 import { useColorScheme } from '@/components/useColorScheme';
 
@@ -49,19 +51,21 @@ export default function RootLayout() {
   }
 
   return (
-    <Suspense fallback={<ActivityIndicator style={{ flex: 1 }} size="large" />}>
-      <SQLiteProvider databaseName="BetSmart.db" options={{ enableChangeListener: true }} onInit={initializeDatabase} useSuspense={true}>
-        <SupabaseContextProvider>
-          <UserContextProvider>
-            <DBContextProvider>
-              <HistorySyncProvider>
-                <RootLayoutNav />
-              </HistorySyncProvider>
-            </DBContextProvider>
-          </UserContextProvider>
-        </SupabaseContextProvider>
-      </SQLiteProvider>
-    </Suspense>
+    <AppearanceProvider>
+      <Suspense fallback={<ActivityIndicator style={{ flex: 1 }} size="large" />}>
+        <SQLiteProvider databaseName="BetSmart.db" options={{ enableChangeListener: true }} onInit={initializeDatabase} useSuspense={true}>
+          <SupabaseContextProvider>
+            <UserContextProvider>
+              <DBContextProvider>
+                <HistorySyncProvider>
+                  <RootLayoutNav />
+                </HistorySyncProvider>
+              </DBContextProvider>
+            </UserContextProvider>
+          </SupabaseContextProvider>
+        </SQLiteProvider>
+      </Suspense>
+    </AppearanceProvider>
   );
 }
 
@@ -70,6 +74,7 @@ function RootLayoutNav() {
 
   return (
     <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
+      <StatusBar style={colorScheme === 'dark' ? 'light' : 'dark'} />
       <Stack>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="onboarding" options={{ presentation: 'modal' }} />
