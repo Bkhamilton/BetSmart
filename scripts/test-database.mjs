@@ -190,26 +190,34 @@ try {
 const profitDatabase = new DatabaseSync(':memory:');
 try {
   profitDatabase.exec(`
-    CREATE TABLE BetSlips (id INTEGER PRIMARY KEY, userId INTEGER, date TEXT, betAmount REAL, winnings REAL);
-    CREATE TABLE BetSlipsResults (betSlipId INTEGER UNIQUE, result INTEGER);
+    CREATE TABLE BetSlips (id INTEGER PRIMARY KEY, userId INTEGER, date TEXT, betAmount REAL, winnings REAL, bookieId INTEGER);
+    CREATE TABLE BetSlipsResults (betSlipId INTEGER UNIQUE, result TEXT);
     INSERT INTO BetSlips VALUES
-      (1, 1, '2000-01-01', 25, 40),
-      (2, 1, date('now'), 10, 0),
-      (3, 1, date('now'), 20, 20),
-      (4, 1, date('now'), 30, 30),
-      (5, 1, date('now'), 50, 100),
-      (6, 2, date('now'), 100, 300);
-    INSERT INTO BetSlipsResults VALUES (1, 1), (2, 0), (3, -1), (4, -2), (6, 1);
+      (1, 1, '2000-01-01', 25, 40, 1),
+      (2, 1, date('now'), 10, 0, 1),
+      (3, 1, date('now'), 20, 20, 1),
+      (4, 1, date('now'), 30, 30, 1),
+      (5, 1, date('now'), 50, 100, 1),
+      (6, 2, date('now'), 100, 300, 1),
+      (7, 1, date('now'), 20, 50, 2),
+      (8, 4, date('now', '-7 days'), 10, 25, 1),
+      (9, 4, date('now', '-8 days'), 10, 50, 1);
+    INSERT INTO BetSlipsResults VALUES (1, 1), (2, 0), (3, -1), (4, -2), (6, 1), (7, 1), (8, 1), (9, 1);
   `);
   const profitDb = {
     getAllAsync: async (sql, parameters) => profitDatabase.prepare(sql).all(...parameters),
   };
-  assert.equal(await getProfitByPeriod(profitDb, 1), 5, 'All-time profit includes old wins less stakes, losses, and no pending/refund profit');
-  assert.equal(await getProfitByPeriod(profitDb, 1, '-7 days'), -10, 'Existing date filtering remains unchanged');
+  assert.equal(await getProfitByPeriod(profitDb, 1), 35, 'All-time profit includes old wins less stakes, losses, and no pending/refund profit');
+  assert.equal(await getProfitByPeriod(profitDb, 1, '-7 days'), 20, 'Seven-day profit subtracts winning and losing stakes');
+  assert.equal(await getProfitByPeriod(profitDb, 1, '-7 days', 1), -10, 'Selected sportsbook excludes other sportsbooks and old slips');
+  assert.equal(await getProfitByPeriod(profitDb, 1, '-7 days', 2), 30, 'Selected sportsbook calculates net winning profit');
+  assert.equal(await getProfitByPeriod(profitDb, 1, null, 2), 30, 'All-time selected sportsbook uses the correct parameter order');
+  assert.equal(await getProfitByPeriod(profitDb, 2, '-7 days', 2), 0, 'Selected sportsbook is also account-scoped');
   assert.equal(await getProfitByPeriod(profitDb, 2), 200, 'Profit is scoped to the account');
   assert.equal(await getProfitByPeriod(profitDb, 3), 0, 'No history has zero profit');
+  assert.equal(await getProfitByPeriod(profitDb, 4, '-7 days'), 15, 'Seven-day cutoff includes the boundary date but excludes older slips');
   profitDatabase.exec('UPDATE BetSlips SET betAmount = 70 WHERE id = 2');
-  assert.equal(await getProfitByPeriod(profitDb, 1), -55, 'A net loss is not reported as winning payouts');
+  assert.equal(await getProfitByPeriod(profitDb, 1), -25, 'A net loss is not reported as winning payouts');
   console.log('PASS: all-time and period profit reconcile settled slip payouts and stakes per account.');
 } finally {
   profitDatabase.close();

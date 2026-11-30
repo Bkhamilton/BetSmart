@@ -15,6 +15,11 @@ The `HomeScreen` serves as the main dashboard for the app, providing an overview
 ### **Key Features**:
 
 -   **Profit Dashboard**: Displays the user's profit and loss summary, with options to view transactions or add bookies.
+    Profit covers slips recorded within the last seven days, scoped to the
+    selected sportsbook or all sportsbooks. It is net profit on settled slips:
+    winning payouts minus their stakes, less losing stakes; pending and
+    push/refund outcomes contribute zero. This uses the same calculation as Data,
+    and refreshes when local changes or synced history are applied.
 -   **Open Bets**: Lists the user's active bet slips with options to confirm or edit them.
 -   **Weekly Bet Review**: Provides a summary of the user's betting performance over the past week.
 -   **Bank Review**: Displays financial transactions and allows users to manage bookies.

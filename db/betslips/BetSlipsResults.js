@@ -1,5 +1,6 @@
 import * as SQLite from 'expo-sqlite';
 import { fillBetSlips } from '@/contexts/NewBetContext/BetContext/betSlipHelpers';
+import { getProfitByPeriod } from '@/db/data/data';
 
 // Function to get a bet slip result
 export const getBetSlipResult = async (db, betSlipId) => {
@@ -215,52 +216,12 @@ export const getBetSlipResultsWinnings = async (db, userId) => {
 
 // Function to get total profit from bet slips for a specific user and bookie over the last 7 days
 export const getProfitByBookieLast7Days = async (db, userId, bookieId) => {
-    try {
-        const result = await db.getAllAsync(`
-            SELECT 
-                COALESCE(
-                    (SELECT SUM(B.winnings) 
-                     FROM BetSlips B
-                     LEFT JOIN BetSlipsResults R ON B.id = R.betSlipId
-                     WHERE B.userId = ? AND B.bookieId = ? AND B.date >= date('now', '-7 days') AND R.result = 1), 0) 
-                - 
-                COALESCE(
-                    (SELECT SUM(B.betAmount) 
-                     FROM BetSlips B
-                     LEFT JOIN BetSlipsResults R ON B.id = R.betSlipId
-                     WHERE B.userId = ? AND B.bookieId = ? AND B.date >= date('now', '-7 days') AND R.result = 0), 0) 
-                AS totalProfit
-            `, [userId, bookieId, userId, bookieId]);
-        return result[0].totalProfit;
-    } catch (error) {
-        console.error('Error getting bet slip result:', error);
-        throw error;
-    }
+    return getProfitByPeriod(db, userId, '-7 days', bookieId);
 };
 
 // Function to get total profit from bet slips for a specific user across all bookies over the last 7 days
 export const getProfitLast7Days = async (db, userId) => {
-    try {
-        const result = await db.getAllAsync(`
-            SELECT 
-                COALESCE(
-                    (SELECT SUM(B.winnings) 
-                     FROM BetSlips B
-                     LEFT JOIN BetSlipsResults R ON B.id = R.betSlipId
-                     WHERE B.userId = ? AND B.date >= date('now', '-7 days') AND R.result = 1), 0) 
-                - 
-                COALESCE(
-                    (SELECT SUM(B.betAmount) 
-                     FROM BetSlips B
-                     LEFT JOIN BetSlipsResults R ON B.id = R.betSlipId
-                     WHERE B.userId = ? AND B.date >= date('now', '-7 days') AND R.result = 0), 0) 
-                AS totalProfit
-            `, [userId, userId]);
-        return result[0].totalProfit;
-    } catch (error) {
-        console.error('Error getting bet slip result:', error);
-        throw error;
-    }
+    return getProfitByPeriod(db, userId, '-7 days');
 };
 
 // Function to get total profit from bet slips for a specific user
