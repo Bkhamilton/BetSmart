@@ -1,15 +1,25 @@
-import { useState, useContext, useEffect } from 'react';
+import { useState, useContext, useEffect, useRef } from 'react';
+import { Alert, Platform } from 'react-native';
 import { DBContext } from '@/contexts/DBContext';
 import { UserContext } from '@/contexts/UserContext';
-import { insertBalance, updateBalance, deleteBalance } from '@/db/user-specific/Balance';
-import { insertTransaction, getTransactionsByUser } from '@/db/user-specific/Transactions';
+import { insertBalance, getBalanceByUser } from '@/db/user-specific/Balance';
+import { getTransactionsByUser } from '@/db/user-specific/Transactions';
 import { getMonthlyWithdrawals, getMonthlyDeposits, getMonthlyBookieActivity } from '@/db/user-specific/Transactions';
+import { recordCashMovement, recordOpeningBalance } from '@/db/user-specific/BalanceLedger';
+import { removeUserBookieBalance, reactivateUserBookieBalance } from '@/db/user-specific/UserBookieLifecycle';
+
+const showBookieError = (message) => {
+    if (Platform.OS === 'web' && typeof globalThis.alert === 'function') globalThis.alert(message);
+    else Alert.alert('Sportsbook not changed', message);
+};
 
 const useUserBalDataState = () => {
     
     const { db } = useContext(DBContext);
 
     const { user, setUserBalance, signedIn } = useContext(UserContext);
+    const activeUserId = useRef(null);
+    activeUserId.current = signedIn ? user?.id ?? null : null;
 
     const [addBookieModalVisible, setAddBookieModalVisible] = useState(false);
     const [transactionModalVisible, setTransactionModalVisible] = useState(false);
@@ -45,36 +55,94 @@ const useUserBalDataState = () => {
         setTransactionModalVisible(false);
     }
 
-    const addBookie = (bookie) => {
-        insertBalance(db, bookie.id, 0, user.id).then(() => {
-        setUserBalance(prevBalances => [...prevBalances, { bookieId: bookie.id, bookieName: bookie.name, balance: 0 }]);
-        });
+    const addBookie = async (bookie) => {
+        if (!user || !db || activeUserId.current !== user.id) {
+            showBookieError('Sign in before adding a sportsbook.');
+            return;
+        }
+        try {
+            let balances;
+            await db.withTransactionAsync(async () => {
+                const association = await db.getFirstAsync(
+                    'SELECT deletedAt FROM UserBookies WHERE userId = ? AND bookieId = ?',
+                    [user.id, bookie.id]
+                );
+                if (association?.deletedAt) {
+                    await reactivateUserBookieBalance(db, user.id, bookie.id);
+                } else {
+                    await insertBalance(db, bookie.id, 0, user.id);
+                    await recordOpeningBalance(db, {
+                        userId: user.id,
+                        bookieId: bookie.id,
+                        balance: '0',
+                        sourceType: 'local_opening_balance',
+                        sourceId: String(bookie.id),
+                    });
+                }
+                balances = await getBalanceByUser(db, user.id);
+                if (activeUserId.current !== user.id) throw new Error('ACCOUNT_CHANGED');
+            });
+            if (activeUserId.current === user.id) setUserBalance(balances);
+        } catch (error) {
+            if (activeUserId.current === user.id) {
+                showBookieError(error?.message === 'REACTIVATION_WAIT_FOR_SYNC'
+                    ? 'Sync the sportsbook removal before re-adding it. Your betting history remains saved.'
+                    : 'The sportsbook could not be added. Your records were not changed; sync or reconcile the account and try again.');
+            }
+        }
     };
 
-    const deleteBalBookie = (bookieId, userId) => {
-        deleteBalance(db, bookieId, userId);
-        setUserBalance(prevBalances => prevBalances.filter(item => item.bookieId !== bookieId));
+    const deleteBalBookie = async (bookieId, userId) => {
+        if (!db || activeUserId.current !== userId) {
+            showBookieError('Sign in to the matching account before removing a sportsbook.');
+            return;
+        }
+        try {
+            let balances;
+            await db.withTransactionAsync(async () => {
+                await removeUserBookieBalance(db, userId, bookieId);
+                balances = await getBalanceByUser(db, userId);
+                if (activeUserId.current !== userId) throw new Error('ACCOUNT_CHANGED');
+            });
+            if (activeUserId.current === userId) setUserBalance(balances);
+        } catch {
+            if (activeUserId.current === userId) {
+                showBookieError('The sportsbook could not be removed. Your records were not changed.');
+            }
+        }
     };
 
-    const confirmTransaction = (bookieId, title, initialAmount, transactionAmount, updatedBalance) => {
-        updateBalance(db, bookieId, updatedBalance, user.id).then(() => {
-            setUserBalance(prevBalances => 
-                prevBalances.map(item => 
-                item.bookieId === bookieId ? { ...item, balance: Number(updatedBalance) } : item
-                )
-            );
-        });
+    const confirmTransaction = async (bookieId, title, initialAmount, transactionAmount, updatedBalance) => {
+        if (!user || !db) throw new Error('A signed-in user and database are required for a cash transaction.');
         const timestamp = new Date().toISOString();
-        const description = `${title} for ${transactionAmount} with ${transactionBookie}`;
-        insertTransaction(db, bookieId, user.id, title, initialAmount, transactionAmount, updatedBalance, timestamp, description);
-        getTransactionsByUser(db, user.id).then((transactions) => {
+        const description = `${title} for ${transactionAmount} with ${transactionBookie?.name ?? ''}`;
+        try {
+            let balances;
+            let transactions;
+            await db.withTransactionAsync(async () => {
+                await recordCashMovement(db, {
+                    bookieId,
+                    userId: user.id,
+                    transactionType: title,
+                    amount: transactionAmount,
+                    timestamp,
+                    description,
+                });
+                balances = await getBalanceByUser(db, user.id);
+                transactions = await getTransactionsByUser(db, user.id);
+            });
+            setUserBalance(balances);
             setUserTransactions(transactions);
-        });
+        } catch (error) {
+            console.error('Unable to record cash transaction:', error);
+            throw error;
+        }
     }
 
     const onConfirmTransaction = (bookieId, title, initialAmount, transactionAmount, updatedBalance) => {
-        confirmTransaction(bookieId, title, initialAmount, transactionAmount, updatedBalance);
-        closeTransactionModal();
+        confirmTransaction(bookieId, title, initialAmount, transactionAmount, updatedBalance)
+            .then(closeTransactionModal)
+            .catch((error) => console.error('Cash transaction was not saved:', error));
     }
 
     useEffect(() => {

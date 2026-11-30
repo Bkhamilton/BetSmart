@@ -244,14 +244,16 @@ export const UserContextProvider = ({ children }: UserContextProviderProps) => {
             oddsFormat = '',
         } = nextPreferences;
 
-        await clearUserPreferences(db, user.id);
-        await insertPreference(db, user.id, 'bankroll', bankroll);
-        await insertPreference(db, user.id, 'dailyLimit', dailyLimit);
-        await insertPreference(db, user.id, 'unitSize', unitSize);
-        await insertPreference(db, user.id, 'preferredLeagues', preferredLeagues.filter(Boolean).join(','));
-        await insertPreference(db, user.id, 'preferredBetTypes', preferredBetTypes.filter(Boolean).join(','));
-        await insertPreference(db, user.id, 'riskTolerance', riskTolerance);
-        await insertPreference(db, user.id, 'oddsFormat', oddsFormat);
+        await db.withTransactionAsync(async () => {
+            await clearUserPreferences(db, user.id);
+            await insertPreference(db, user.id, 'bankroll', bankroll);
+            await insertPreference(db, user.id, 'dailyLimit', dailyLimit);
+            await insertPreference(db, user.id, 'unitSize', unitSize);
+            await insertPreference(db, user.id, 'preferredLeagues', preferredLeagues.filter(Boolean).join(','));
+            await insertPreference(db, user.id, 'preferredBetTypes', preferredBetTypes.filter(Boolean).join(','));
+            await insertPreference(db, user.id, 'riskTolerance', riskTolerance);
+            await insertPreference(db, user.id, 'oddsFormat', oddsFormat);
+        });
         setPreferences(nextPreferences);
     };
 

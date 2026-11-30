@@ -37,6 +37,11 @@ export const checkForUpdates2 = async (db, supabase) => {
 
 export const checkForUpdates = async (db, supabase) => {
     try {
+        await syncTeams(db, supabase);
+    } catch (error) {
+        console.error('Error refreshing local team logos:', error);
+    }
+    try {
         await syncPlayers(db, supabase);
     } catch (error) {
         console.error('Error refreshing local rosters:', error);

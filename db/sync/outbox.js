@@ -6,13 +6,37 @@ const requireChangedRow = (result, message) => {
     if (result.changes !== 1) throw new Error(message);
 };
 
-export const claimPendingSyncOperations = async (db, userId, limit = 50, now = new Date()) => {
+export const claimPendingSyncOperations = async (
+    db,
+    userId,
+    limit = 50,
+    now = new Date(),
+    entityTypes = null,
+    actions = null
+) => {
     if (!Number.isInteger(limit) || limit < 1 || limit > 500) {
         throw new Error('Sync operation limit must be an integer between 1 and 500.');
     }
 
     const nowIso = now.toISOString();
     const staleBefore = new Date(now.getTime() - STALE_ATTEMPT_MS).toISOString();
+    const supportedTypes = entityTypes == null ? null : [...new Set(entityTypes)];
+    if (supportedTypes && (!supportedTypes.length || supportedTypes.some((type) => typeof type !== 'string'))) {
+        throw new Error('Sync entity filter must contain at least one entity type.');
+    }
+    const entityFilter = supportedTypes
+        ? `AND entityType IN (${supportedTypes.map(() => '?').join(', ')})`
+        : '';
+    const filterParameters = supportedTypes ?? [];
+    const supportedActions = actions == null ? null : [...new Set(actions)];
+    if (supportedActions && (!supportedActions.length
+        || supportedActions.some((action) => !['upsert', 'delete'].includes(action)))) {
+        throw new Error('Sync action filter must contain upsert and/or delete.');
+    }
+    const actionFilter = supportedActions
+        ? `AND action IN (${supportedActions.map(() => '?').join(', ')})`
+        : '';
+    const actionParameters = supportedActions ?? [];
     let rows = [];
 
     await db.withTransactionAsync(async () => {
@@ -20,6 +44,8 @@ export const claimPendingSyncOperations = async (db, userId, limit = 50, now = n
             SELECT *
             FROM sync_outbox
             WHERE ownerUserId = ?
+              ${entityFilter}
+              ${actionFilter}
               AND (
                 status = 'pending'
                 OR (status = 'failed' AND (nextAttemptAt IS NULL OR nextAttemptAt <= ?))
@@ -36,7 +62,7 @@ export const claimPendingSyncOperations = async (db, userId, limit = 50, now = n
               )
             ORDER BY sequence
             LIMIT ?
-        `, [userId, nowIso, staleBefore, limit]);
+        `, [userId, ...filterParameters, ...actionParameters, nowIso, staleBefore, limit]);
 
         for (const row of rows) {
             await db.runAsync(`
@@ -271,6 +297,7 @@ export const claimPendingSyncAggregate = async (
             SELECT *
             FROM sync_outbox
             WHERE ownerUserId = ?
+              AND entityType IN ('bet_slip', 'participant_bet', 'bet_leg')
             ORDER BY sequence
         `, [userId]);
 
@@ -409,6 +436,7 @@ export const coalesceUnsentSyncAggregates = async (db, userId, now = new Date())
             SELECT *
             FROM sync_outbox
             WHERE ownerUserId = ?
+              AND entityType IN ('bet_slip', 'participant_bet', 'bet_leg')
             ORDER BY sequence
         `, [userId]);
         const hydrated = await hydrateAggregateRows(txDb, userId, rows);
@@ -626,7 +654,31 @@ export const markSyncOperationFailed = async (db, userId, operationId, error, ne
 };
 
 const updateLocalRevision = async (db, operation, userId, serverRevision) => {
-    if (operation.entityType === 'bet_slip') {
+    if (operation.entityType === 'user_bonus') {
+        await db.runAsync(
+            'UPDATE UserBonuses SET cloudRevision = MAX(cloudRevision, ?) WHERE cloudId = ? AND userId = ?',
+            [serverRevision, operation.entityId, userId]
+        );
+    } else if (operation.entityType === 'user_bookie') {
+        await db.runAsync(
+            'UPDATE UserBookies SET cloudRevision = MAX(cloudRevision, ?) WHERE cloudId = ? AND userId = ?',
+            [serverRevision, operation.entityId, userId]
+        );
+    } else if (operation.entityType === 'transaction') {
+        await db.runAsync(
+            'UPDATE BalanceLedgerEntries SET revision = MAX(revision, ?) WHERE cloudId = ? AND userId = ?',
+            [serverRevision, operation.entityId, userId]
+        );
+    } else if (operation.entityType === 'preferences') {
+        const localUserId = Number(operation.entityId);
+        if (!Number.isSafeInteger(localUserId) || localUserId !== userId) {
+            throw new Error('Preference acknowledgement belongs to a different local account.');
+        }
+        await db.runAsync(
+            'UPDATE PreferenceSyncState SET cloudRevision = MAX(cloudRevision, ?), updatedAt = ? WHERE userId = ?',
+            [serverRevision, new Date().toISOString(), userId]
+        );
+    } else if (operation.entityType === 'bet_slip') {
         await db.runAsync(
             'UPDATE BetSlips SET cloudRevision = MAX(cloudRevision, ?) WHERE cloudId = ? AND userId = ?',
             [serverRevision, operation.entityId, userId]

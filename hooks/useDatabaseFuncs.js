@@ -7,7 +7,8 @@ import { getLegsByParticipantBetIds, deleteLegsByParticipantBetIds } from '@/db/
 import { deleteLegsResultsByLegIds } from '@/db/betslips/LegsResults';
 import { deleteParticipantBetResultsByParticipantBetIds } from '@/db/betslips/ParticipantBetsResults';
 import { deleteBetSlipResultsByBetSlipIds } from '@/db/betslips/BetSlipsResults';
-import { updateUserBalance } from '@/db/user-specific/Balance';
+import { getBalanceByUser } from '@/db/user-specific/Balance';
+import { recordBetDeletionRefund } from '@/db/user-specific/BalanceLedger';
 
 const useDatabaseFuncs = () => {
 
@@ -17,7 +18,9 @@ const useDatabaseFuncs = () => {
 
     const deleteUserBetSlip = async (betSlip, userId) => {
         try {
+            let balances;
             await db.withTransactionAsync(async () => {
+                await recordBetDeletionRefund(db, { userId, betSlipId: betSlip.id });
                 const bets = await getBetsByBetSlipIds(db, [betSlip.id]);
                 const betIds = bets.map((bet) => bet.id);
                 const legs = betIds.length > 0 ? await getLegsByParticipantBetIds(db, betIds) : [];
@@ -33,15 +36,10 @@ const useDatabaseFuncs = () => {
                 }
                 await deleteBetSlipResultsByBetSlipIds(db, [betSlip.id]);
                 await deleteBetSlip(db, betSlip.id, userId);
-
-                await updateUserBalance(db, betSlip.bookieId, betSlip.betAmount, userId);
+                balances = await getBalanceByUser(db, userId);
             });
 
-            setUserBalance(prevBalances => 
-                prevBalances.map(item => 
-                    item.bookieId === betSlip.bookieId ? { ...item, balance: Number(item.balance) + Number(betSlip.betAmount) } : item
-                )
-            )
+            setUserBalance(balances);
         } catch (error) {
             console.error('Error deleting bet slip:', error);
             throw error;

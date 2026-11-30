@@ -7,6 +7,7 @@ import { UserContext } from '@/contexts/UserContext';
 import { supabase } from '@/services/supabase';
 import { pushHistory } from '@/db/sync/push';
 import { pullHistory } from '@/db/sync/pull';
+import { pushPhase5AssociationDeletes, pushPhase5Data } from '@/db/sync/phase5';
 
 type SyncStatus = 'unavailable' | 'pending' | 'syncing' | 'synced' | 'failed';
 type SyncValue = {
@@ -193,8 +194,35 @@ export function HistorySyncProvider({ children }: { children: React.ReactNode })
                         return Reflect.get(target, property, receiver);
                     },
                 });
+                const phase5PushResult = await pushPhase5Data(db, client, userId, cloudUserId);
+                await saveWarnings(phase5PushResult?.warnings);
+                if (!valid() || !active || !online()) {
+                    report('pending');
+                    return;
+                }
+                // Account-owned sportsbook associations must exist remotely before
+                // a history aggregate can refer to one.
+                if (!phase5PushResult || phase5PushResult.failed || phase5PushResult.blocked?.length) {
+                    report(phase5PushResult?.failed ? 'failed' : 'pending');
+                    return;
+                }
                 const pushResult = await pushHistory(db, client, userId, cloudUserId);
                 await saveWarnings(pushResult?.warnings);
+                if (!valid() || !active || !online()) {
+                    report('pending');
+                    return;
+                }
+                if (!pushResult || pushResult.failed || pushResult.blocked?.length
+                    || pushResult.conflicts?.length) {
+                    report(pushResult?.failed || pushResult?.conflicts?.length ? 'failed' : 'pending');
+                    return;
+                }
+                const deletes = await pushPhase5AssociationDeletes(db, client, userId, cloudUserId);
+                await saveWarnings(deletes?.warnings);
+                if (!deletes || deletes.failed || deletes.blocked?.length) {
+                    report(deletes?.failed ? 'failed' : 'pending');
+                    return;
+                }
                 if (!valid() || !active || !online()) {
                     report('pending');
                     return;
