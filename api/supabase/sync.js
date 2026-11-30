@@ -117,7 +117,10 @@ export const syncTeams = async (db, supabase) => {
         await db.withTransactionAsync(async () => {
             for (const team of teams) {
                 await db.runAsync(
-                    'INSERT INTO Teams (id, teamName, abbreviation, leagueId, logoUrl) VALUES (?, ?, ?, ?, ?)',
+                    `INSERT INTO Teams (id, teamName, abbreviation, leagueId, logoUrl)
+                     VALUES (?, ?, ?, ?, ?)
+                     ON CONFLICT(id) DO UPDATE SET logoUrl = excluded.logoUrl
+                     WHERE Teams.logoUrl IS NOT excluded.logoUrl`,
                     [team.id, team.teamName, team.abbreviation, team.leagueId, team.logoUrl]
                 );
             }
@@ -126,6 +129,7 @@ export const syncTeams = async (db, supabase) => {
         console.log('Teams synced successfully');
     } catch (error) {
         console.error('Error syncing teams:', error);
+        throw error;
     }
 };
 
