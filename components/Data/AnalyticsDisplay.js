@@ -57,7 +57,7 @@ export default function AnalyticsDisplay({ data }) {
                 label="$"
             />
             <DataComponent
-                title="Bets"
+                title="Won Bets"
                 value={data.wonBetCount}
                 label="Bets"
             />
@@ -75,7 +75,10 @@ export default function AnalyticsDisplay({ data }) {
                 title="Total $ Bet"
                 value={data.totalBetAmount}
                 label="$"
-            />      
+            />
+            <Text style={[styles.definition, { color: text }]}>
+                Win rate uses all recorded slips, and ROI uses all recorded stake, including open and refunded slips.
+            </Text>
         </View>
     );
 }
@@ -100,5 +103,10 @@ const styles = StyleSheet.create({
     outerContainer: {
         paddingVertical: 8,
         paddingLeft: 2,
-    }
+    },
+    definition: {
+        fontSize: 13,
+        lineHeight: 19,
+        marginTop: 12,
+    },
 });

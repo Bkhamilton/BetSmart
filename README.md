@@ -137,6 +137,7 @@ npm run doctor
 npm run typecheck
 npm test -- --runInBand
 node --test services\__tests__\market-refresh.test.mjs
+node --test scripts\test-data-analytics.mjs
 npm run test:database
 npx expo export --platform android
 npx expo export --platform ios
