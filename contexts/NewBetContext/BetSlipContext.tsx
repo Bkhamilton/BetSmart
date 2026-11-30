@@ -12,7 +12,8 @@ import { insertFullBetMarket } from '@/db/api/BetMarkets';
 import { getBetFormat } from '@/db/bet-general/BetFormats';
 import { getBetType } from '@/db/bet-general/BetTypes';
 import { getBetMarketByLeg } from '@/db/api/BetMarkets';
-import { updateUserBalance } from '@/db/user-specific/Balance';
+import { getBalanceByUser } from '@/db/user-specific/Balance';
+import { recordWagerDebit } from '@/db/user-specific/BalanceLedger';
 import { BetSlip, Bet, BetSlipContextValue } from '@/constants/types';
 
 const USER_GENERATED_ID_START = 1000001;
@@ -31,7 +32,7 @@ interface BetSlipContextProviderProps {
 }
 
 export const BetSlipContextProvider = ({ children }: BetSlipContextProviderProps) => {
-    const { user, setTrigger } = useContext(UserContext);
+    const { user, setTrigger, setUserBalance } = useContext(UserContext);
     const { currentGame } = useContext(GameContext);
     const { league } = useContext(LeagueContext);
     const { bookieId } = useContext(BookieSelectionContext);
@@ -75,6 +76,7 @@ export const BetSlipContextProvider = ({ children }: BetSlipContextProviderProps
             const betSlipFormat = await getBetFormat(db, betSlip.type);
             const betSlipDate = betSlip.date.toISOString();
             const betSlipOdds = betSlip.odds.toString();
+            let latestBalances = null;
             await db.withTransactionAsync(async () => {
                 const bookieSnapshot = await db.getFirstAsync(
                     'SELECT name FROM Bookies WHERE id = ?',
@@ -166,9 +168,11 @@ export const BetSlipContextProvider = ({ children }: BetSlipContextProviderProps
                     }
                 }
 
-                await updateUserBalance(db, betSlip.bookieId, (betSlip.betAmount * -1), user.id);
+                await recordWagerDebit(db, { userId: user.id, betSlipId });
+                latestBalances = await getBalanceByUser(db, user.id);
             });
 
+            setUserBalance(latestBalances);
             setTrigger(true);
             setBetSlip(null);
             setTotalLegs(0);

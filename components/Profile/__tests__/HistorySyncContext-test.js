@@ -8,6 +8,7 @@ import { supabase } from '@/services/supabase';
 import { useSQLiteContext, addDatabaseChangeListener } from 'expo-sqlite';
 import { pushHistory } from '@/db/sync/push';
 import { pullHistory } from '@/db/sync/pull';
+import { pushPhase5AssociationDeletes, pushPhase5Data } from '@/db/sync/phase5';
 import HistorySyncStatus from '../HistorySyncStatus';
 
 jest.mock('@/contexts/UserContext', () => ({
@@ -31,6 +32,9 @@ jest.mock('@react-native-async-storage/async-storage', () => ({
 }));
 jest.mock('@/db/sync/push', () => ({ pushHistory: jest.fn() }));
 jest.mock('@/db/sync/pull', () => ({ pullHistory: jest.fn() }), { virtual: true });
+jest.mock('@/db/sync/phase5', () => ({
+  pushPhase5Data: jest.fn(), pushPhase5AssociationDeletes: jest.fn(),
+}));
 
 let current;
 function Observer() {
@@ -59,7 +63,13 @@ beforeEach(() => {
     data: { session: { user: { id: 'cloud-a' }, access_token: 'test-token' } }, error: null,
   });
   supabase.auth.getUser.mockResolvedValue({ data: { user: { id: 'cloud-a' } }, error: null });
-  pushHistory.mockResolvedValue(undefined);
+  pushHistory.mockResolvedValue({ failed: 0, blocked: [], conflicts: [], warnings: [] });
+  pushPhase5Data.mockResolvedValue({
+    claimed: 0, acknowledged: 0, failed: 0, blocked: [], warnings: [],
+  });
+  pushPhase5AssociationDeletes.mockResolvedValue({
+    claimed: 0, acknowledged: 0, failed: 0, blocked: [], warnings: [],
+  });
   pullHistory.mockResolvedValue(undefined);
 });
 
@@ -83,6 +93,7 @@ it('refreshes after pull without resyncing its own outbox status updates', async
   expect(current.revision).toBe(1);
   expect(setTrigger).toHaveBeenCalledWith(true);
   expect(pushHistory).toHaveBeenCalledTimes(1);
+  expect(pushHistory.mock.invocationCallOrder[0]).toBeLessThan(pushPhase5AssociationDeletes.mock.invocationCallOrder[0]);
   expect(pullHistory).toHaveBeenCalledTimes(1);
   const pinnedClient = pushHistory.mock.calls[0][1];
   expect((await pinnedClient.auth.getSession()).data.session.user.id).toBe('cloud-a');
@@ -94,8 +105,26 @@ it('refreshes after pull without resyncing its own outbox status updates', async
     jest.advanceTimersByTime(500);
     await flush();
   });
+
   expect(pushHistory).toHaveBeenCalledTimes(1);
   expect(pullHistory).toHaveBeenCalledTimes(1);
+  await act(async () => tree.unmount());
+});
+
+it('leaves sportsbook deletes queued when history push fails or is blocked', async () => {
+  pushHistory.mockResolvedValue({ failed: 1, blocked: [], conflicts: [], warnings: [] });
+  let tree;
+  await act(async () => {
+    tree = renderer.create(
+      <UserContext.Provider value={{ signedIn: true, authLoading: false, user: { id: 1, cloudUserId: 'cloud-a' }, setTrigger: jest.fn() }}>
+        <HistorySyncProvider><Observer /></HistorySyncProvider>
+      </UserContext.Provider>
+    );
+    await flush();
+  });
+  expect(current.status).toBe('failed');
+  expect(pushPhase5AssociationDeletes).not.toHaveBeenCalled();
+  expect(pullHistory).not.toHaveBeenCalled();
   await act(async () => tree.unmount());
 });
 

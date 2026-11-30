@@ -4,11 +4,11 @@ import { HistorySyncContext } from '@/contexts/HistorySyncContext';
 import useTheme from '@/hooks/useTheme';
 
 const labels = {
-    unavailable: 'History sync unavailable',
-    pending: 'History sync pending',
-    syncing: 'Syncing history…',
-    synced: 'Last history sync completed',
-    failed: 'History sync failed',
+    unavailable: 'Account sync unavailable',
+    pending: 'Account sync pending',
+    syncing: 'Syncing account data…',
+    synced: 'Last account sync completed',
+    failed: 'Account sync failed',
 };
 
 export default function HistorySyncStatus() {
@@ -21,11 +21,11 @@ export default function HistorySyncStatus() {
                     {labels[status]}
                 </Text>
                 <Text style={{ color: theme.text }}>
-                    Sync includes betting history only. Balances and transactions are not synced.
+                    Bet history, sportsbooks, ledger transactions, preferences, and bonus records can sync after the Phase 5 server migrations are applied. Bankroll balances derive from the ledger. Legacy mapping or currency conflicts may need reconciliation.
                 </Text>
                 {hasHistoryWarning && (
                     <Text accessibilityLiveRegion="polite" style={{ color: theme.text }}>
-                        Some betting history may be missing historical details, such as game, team, league or sportsbook information.
+                        Some betting history may be missing historical details, such as game, team, league or sportsbook information. Account records may have legacy or currency conflicts.
                     </Text>
                 )}
                 {warningStorageUnavailable && (
@@ -40,7 +40,7 @@ export default function HistorySyncStatus() {
                 )}
             </View>
             {(status === 'failed' || status === 'pending') && (
-                <Pressable accessibilityRole="button" accessibilityLabel="Retry history sync"
+                <Pressable accessibilityRole="button" accessibilityLabel="Retry account sync"
                     onPress={retry} style={styles.button}>
                     <Text style={{ color: theme.text, fontWeight: '600' }}>Retry</Text>
                 </Pressable>

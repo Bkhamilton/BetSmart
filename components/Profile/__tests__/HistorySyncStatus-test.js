@@ -8,11 +8,11 @@ jest.mock('@/contexts/HistorySyncContext', () => ({
 }));
 
 it.each([
-  ['pending', 'History sync pending', true],
-  ['syncing', 'Syncing history', false],
-  ['synced', 'Last history sync completed', false],
-  ['failed', 'History sync failed', true],
-  ['unavailable', 'History sync unavailable', false],
+  ['pending', 'Account sync pending', true],
+  ['syncing', 'Syncing account data', false],
+  ['synced', 'Last account sync completed', false],
+  ['failed', 'Account sync failed', true],
+  ['unavailable', 'Account sync unavailable', false],
 ])('renders %s and offers retry only when appropriate', async (status, label, canRetry) => {
   const retry = jest.fn();
   let tree;
@@ -24,14 +24,17 @@ it.each([
     );
   });
   expect(JSON.stringify(tree.toJSON())).toContain(label);
-  expect(JSON.stringify(tree.toJSON())).toContain('Balances and transactions are not synced');
+  expect(JSON.stringify(tree.toJSON())).toContain('Bet history, sportsbooks, ledger transactions, preferences, and bonus records can sync after the Phase 5 server migrations are applied');
+  expect(JSON.stringify(tree.toJSON())).toContain('Bankroll balances derive from the ledger');
+  expect(JSON.stringify(tree.toJSON())).toContain('Legacy mapping or currency conflicts may need reconciliation');
+  expect(JSON.stringify(tree.toJSON())).not.toContain('Bonuses are not yet synced');
   expect(JSON.stringify(tree.toJSON())).not.toContain('Some betting history may be missing');
   if (status === 'failed') {
     expect(JSON.stringify(tree.toJSON())).toContain('Check your connection and retry');
     expect(JSON.stringify(tree.toJSON())).toContain('saved on this device are retained');
   }
   const buttons = tree.root.findAll((node) =>
-    node.props.accessibilityLabel === 'Retry history sync' && typeof node.props.onPress === 'function'
+    node.props.accessibilityLabel === 'Retry account sync' && typeof node.props.onPress === 'function'
   );
   expect(buttons).toHaveLength(canRetry ? 1 : 0);
   if (canRetry) {
@@ -52,6 +55,7 @@ it('shows a generic restore warning and notice-storage failure without exposing 
   });
   const text = JSON.stringify(tree.toJSON());
   expect(text).toContain('Some betting history may be missing historical details');
+  expect(text).toContain('Account records may have legacy or currency conflicts');
   expect(text).toContain('History notices could not be saved or loaded');
   await act(async () => tree.unmount());
 });

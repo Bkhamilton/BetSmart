@@ -5,25 +5,41 @@ import { getTransactionInfoByUser } from '@/db/user-specific/Transactions';
 
 const useHookTransactions = () => {
 
-    const [transactions, setTransactions] = useState([]);
+    const [result, setResult] = useState(null);
 
-    const { user, signedIn } = useContext(UserContext);
+    const { user, signedIn, authLoading } = useContext(UserContext);
 
     const { db } = useContext(DBContext);
+    const userId = signedIn && !authLoading ? user?.id : null;
+    const cloudUserId = signedIn && !authLoading ? user?.cloudUserId : null;
 
     useEffect(() => {
-        if (!signedIn) {
-            return;
-        }
+        let active = true;
+        setResult(null);
+        if (userId == null || !db) return () => { active = false; };
+
         const fetchTransactions = async () => {
-            const transactions = await getTransactionInfoByUser(db, user.id);
-            setTransactions(transactions);
-        }
+            try {
+                const transactions = await getTransactionInfoByUser(db, userId);
+                if (active) setResult({ db, userId, cloudUserId, transactions });
+            } catch (error) {
+                if (active) {
+                    console.error('Unable to load transactions:', error);
+                    setResult({ db, userId, cloudUserId, error });
+                }
+            }
+        };
         fetchTransactions();
-    }, []);
+        return () => { active = false; };
+    }, [db, userId, cloudUserId]);
+
+    const current = userId != null && result?.db === db &&
+        result.userId === userId && result.cloudUserId === cloudUserId ? result : null;
 
     return {
-        transactions
+        transactions: current?.transactions ?? [],
+        loading: userId != null && !current,
+        error: current?.error ?? null,
     };
 };
 

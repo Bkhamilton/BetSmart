@@ -1,4 +1,4 @@
-import React, { useEffect, useContext } from 'react';
+import React, { useContext } from 'react';
 import { StyleSheet, Image } from 'react-native';
 import { UserContext } from '@/contexts/UserContext';
 import { TouchableOpacity, Text, View, ScrollView, ClearView } from '@/components/Themed';
@@ -8,15 +8,9 @@ import { bookieImages } from '@/constants/bookieConstants';
 
 export default function ActiveBookies({ addBookie, openOptions }) {
     
-    const { userBalance, signedIn } = useContext(UserContext);
+    const { userBalance, signedIn, authLoading } = useContext(UserContext);
     
     const { iconColor, grayBorder, grayBackground } = useTheme();
-
-    useEffect(() => {
-        if (!signedIn || !userBalance) {
-            return;
-        }
-    }, [signedIn, userBalance]);
 
     const BookieButton = ({ bookie }) => {
         return (
@@ -43,23 +37,31 @@ export default function ActiveBookies({ addBookie, openOptions }) {
                 <Text style={{ fontSize: 18, fontWeight: '500' }}>Active Bookies</Text>
             </View>
             <View style={[styles.mainContainer, { backgroundColor: grayBackground, borderColor: grayBorder }]}>
-                <ScrollView 
-                    horizontal 
-                    showsHorizontalScrollIndicator={false}
-                    style={{ backgroundColor: 'transparent', paddingLeft: 12 }}
-                >
-                    <ClearView style={{ flexDirection: 'row' }}>
-                        { userBalance.map((bookie) => (
-                            <BookieButton key={bookie.bookieId} bookie={bookie} />
-                        ))}
-                    </ClearView>
-                </ScrollView>
-                <TouchableOpacity 
-                    style={[styles.addBookieContainer, { backgroundColor: grayBorder }]}
-                    onPress={addBookie}
-                >
-                    <Text style={{ fontSize: 16, fontWeight: '600' }}>Add Bookie</Text>
-                </TouchableOpacity>
+                {authLoading || (signedIn && !userBalance) ? (
+                    <Text style={{ paddingHorizontal: 12 }}>Loading sportsbooks…</Text>
+                ) : !signedIn ? (
+                    <Text style={{ paddingHorizontal: 12 }}>Sign in to see your sportsbooks.</Text>
+                ) : (
+                    <>
+                        <ScrollView
+                            horizontal
+                            showsHorizontalScrollIndicator={false}
+                            style={{ backgroundColor: 'transparent', paddingLeft: 12 }}
+                        >
+                            <ClearView style={{ flexDirection: 'row' }}>
+                                {userBalance.length === 0 ? <Text>No sportsbooks added yet.</Text> : userBalance.map((bookie) => (
+                                    <BookieButton key={bookie.bookieId} bookie={bookie} />
+                                ))}
+                            </ClearView>
+                        </ScrollView>
+                        <TouchableOpacity
+                            style={[styles.addBookieContainer, { backgroundColor: grayBorder }]}
+                            onPress={addBookie}
+                        >
+                            <Text style={{ fontSize: 16, fontWeight: '600' }}>Add Bookie</Text>
+                        </TouchableOpacity>
+                    </>
+                )}
             </View>
         </View>
     );

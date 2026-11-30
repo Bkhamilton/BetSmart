@@ -10,7 +10,7 @@ const useHookHome = () => {
 
     const { db } = useContext(DBContext);
 
-    const { user, trigger, setTrigger } = useContext(UserContext);
+    const { user, trigger, setTrigger, setUserBalance } = useContext(UserContext);
     const { revision } = useContext(HistorySyncContext);
 
     const [confirmModalVisible, setConfirmModalVisible] = useState(false);
@@ -61,7 +61,8 @@ const useHookHome = () => {
 
     const onConfirmBetSlip = async (betSlip) => {
         try {
-            await confirmBetResults(db, betSlip, user);
+            const balances = await confirmBetResults(db, betSlip, user);
+            if (balances) setUserBalance(balances);
             closeConfirmModal();
             setTriggerFetch(prev => !prev);
             setTrigger(prev => !prev);

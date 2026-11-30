@@ -1,11 +1,9 @@
-import React, { useState, useEffect, useContext } from 'react';
+import React, { useContext } from 'react';
 import { StyleSheet } from 'react-native';
 import { TouchableOpacity, Text, View, ClearView } from '@/components/Themed';
 import useTheme from '@/hooks/useTheme';
 import useRouting from '@/hooks/useRouting';
-import { DBContext } from '@/contexts/DBContext';
 import { UserContext } from '@/contexts/UserContext';
-import useHookBetPreferences from '@/hooks/useHookBetPreferences';
 import { FontAwesome6, MaterialCommunityIcons, Ionicons } from '@expo/vector-icons';
 
 const ICON_LIBRARIES = {
@@ -38,40 +36,7 @@ export default function BettingPreferences() {
 
     const { handleEditPreferences } = useRouting();
 
-    const { db } = useContext(DBContext);
-    const { user, signedIn, preferences } = useContext(UserContext);
-
-    const [tempPreferences, setTempPreferences] = useState({
-        bankroll: 1000,
-        dailyLimit: 100,
-        unitSize: 'S ($5) M ($10) L ($20)',
-        preferredLeagues: 'NBA, NFL',
-        preferredBetTypes: 'ML, Spread, O/U',
-        riskTolerance: 'Moderate',
-        oddsFormat: 'American',
-    });
-
-    const setLeaguesString = (leagues) => {
-        let leaguesString = '';
-        leagues.forEach((league, index) => {
-            leaguesString += league;
-            if (index < leagues.length - 1) {
-                leaguesString += ', ';
-            }
-        });
-        return leaguesString;
-    };
-
-    const setBetTypesString = (betTypes) => {
-        let betTypesString = '';
-        betTypes.forEach((betType, index) => {
-            betTypesString += betType;
-            if (index < betTypes.length - 1) {
-                betTypesString += ', ';
-            }
-        });
-        return betTypesString;
-    };
+    const { signedIn, authLoading, preferences } = useContext(UserContext);
 
     const setRiskTolerance = (riskTolerance) => {
         if (riskTolerance > 85 ) {
@@ -87,30 +52,22 @@ export default function BettingPreferences() {
         }
     };
     
-    useEffect(() => {
-        // fetch user's betting preferences
-        if (!signedIn) return;
-        setTempPreferences({
-            bankroll: preferences.bankroll,
-            dailyLimit: preferences.dailyLimit,
-            unitSize: preferences.unitSize,
-            preferredLeagues: setLeaguesString(preferences.preferredLeagues),
-            preferredBetTypes: setBetTypesString(preferences.preferredBetTypes),
-            riskTolerance: setRiskTolerance(preferences.riskTolerance),
-            oddsFormat: preferences.oddsFormat,
-        });
-    }, [user, signedIn, preferences]);
-
     return (
         <View style={styles.container}>
             <View style={{ paddingHorizontal: 20 }}>
                 <Text style={{ fontSize: 18, fontWeight: '500' }}>Betting Preferences</Text>
             </View>
             <View style={[styles.mainContainer, { backgroundColor: grayBackground, borderColor: grayBorder }]}>
+                {authLoading || (signedIn && !preferences) ? (
+                    <Text>Loading preferences…</Text>
+                ) : !signedIn ? (
+                    <Text>Sign in to see your preferences.</Text>
+                ) : (
+                    <>
                 <PreferenceItem 
                     icon="wallet" 
                     label="Bankroll" 
-                    value={`$${tempPreferences.bankroll}`}
+                    value={`$${preferences.bankroll}`}
                     iconColor={iconColor}
                     grayBorder={grayBorder}
                 />
@@ -119,7 +76,7 @@ export default function BettingPreferences() {
                 <PreferenceItem 
                     icon="calendar-day" 
                     label="Daily Limit" 
-                    value={`$${tempPreferences.dailyLimit}`}
+                    value={`$${preferences.dailyLimit}`}
                     iconColor={iconColor}
                     grayBorder={grayBorder}
                 />
@@ -128,7 +85,7 @@ export default function BettingPreferences() {
                 <PreferenceItem 
                     icon="chart-simple" 
                     label="Unit Size" 
-                    value={tempPreferences.unitSize}
+                    value={preferences.unitSize}
                     iconColor={iconColor}
                     grayBorder={grayBorder}
                 />
@@ -137,7 +94,7 @@ export default function BettingPreferences() {
                 <PreferenceItem 
                     icon="trophy" 
                     label="Preferred Leagues" 
-                    value={tempPreferences.preferredLeagues}
+                    value={preferences.preferredLeagues.join(', ')}
                     iconColor={iconColor}
                     grayBorder={grayBorder}
                 />
@@ -147,7 +104,7 @@ export default function BettingPreferences() {
                     icon="ticket" 
                     iconLib="MaterialCommunityIcons"
                     label="Preferred Bet Types" 
-                    value={tempPreferences.preferredBetTypes}
+                    value={preferences.preferredBetTypes.join(', ')}
                     iconColor={iconColor}
                     grayBorder={grayBorder}
                 />
@@ -157,7 +114,7 @@ export default function BettingPreferences() {
                     icon="speedometer" 
                     iconLib="Ionicons"
                     label="Risk Tolerance" 
-                    value={tempPreferences.riskTolerance}
+                    value={setRiskTolerance(preferences.riskTolerance)}
                     iconColor={iconColor}
                     grayBorder={grayBorder}
                 />
@@ -166,7 +123,7 @@ export default function BettingPreferences() {
                 <PreferenceItem 
                     icon="calculator" 
                     label="Odds Format" 
-                    value={tempPreferences.oddsFormat}
+                    value={preferences.oddsFormat}
                     iconColor={iconColor}
                     grayBorder={grayBorder}
                 />
@@ -177,7 +134,9 @@ export default function BettingPreferences() {
                 >
                     <FontAwesome6 name="pen-to-square" size={16} color={iconColor} />
                     <Text style={{ fontSize: 16, fontWeight: '600', marginLeft: 8 }}>Edit Preferences</Text>    
-                </TouchableOpacity>                                                                
+                </TouchableOpacity>
+                    </>
+                )}
             </View>
         </View>
     );
