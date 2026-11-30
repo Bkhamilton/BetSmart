@@ -1,37 +1,34 @@
-import React, { useState, useEffect, useContext } from 'react';
+import React, { useContext } from 'react';
 import { StyleSheet } from 'react-native';
 import { TouchableOpacity, Text, View, ClearView } from '@/components/Themed';
 import { UserContext } from '@/contexts/UserContext';
 import useTheme from '@/hooks/useTheme';
+import useRouting from '@/hooks/useRouting';
 import ProgressBar from '../../Helpers/ProgressBar';
 
 export default function BankrollManagement() {
     
-    const { userBalance, preferences } = useContext(UserContext);
+    const { userBalance, preferences, signedIn } = useContext(UserContext);
     const { grayBorder, grayBackground, bookieColors } = useTheme();
+    const { handleEditPreferences } = useRouting();
 
-    const [totalBankroll, setTotalBankroll] = useState(0);
-    const [dailyLimit, setDailyLimit] = useState(100);
+    const totalBankroll = Number(preferences?.bankroll);
+    const hasBankroll = signedIn && Number.isFinite(totalBankroll) && totalBankroll > 0;
+    const balances = signedIn ? userBalance ?? [] : [];
 
-    useEffect(() => {
-        if (preferences) {
-            setTotalBankroll(preferences.bankroll);
-            setDailyLimit(preferences.dailyLimit);
-        }
-    }, [preferences]);
-
-    const totalAllocated = userBalance.reduce((total, balance) => total + balance.balance, 0);
+    const totalAllocated = balances.reduce((total, balance) => total + balance.balance, 0);
     const unallocated = totalBankroll - totalAllocated;
 
-    const segments = userBalance.map((balance) => {
+    const segments = hasBankroll ? balances.map((balance) => {
         return {
             ...balance,
             percentage: (balance.balance / totalBankroll) * 100,
             color: bookieColors[balance.bookieName],
         };
-    });
+    }) : [];
 
-    const unallocatedPercentage = (unallocated / totalBankroll) * 100;
+    const unallocatedPercentage = hasBankroll ? (unallocated / totalBankroll) * 100 : 0;
+    const allocationOutOfRange = hasBankroll && (totalAllocated > totalBankroll || balances.some(balance => balance.balance < 0));
 
     return (
         <>
@@ -39,32 +36,68 @@ export default function BankrollManagement() {
                 <Text style={{ fontSize: 18, fontWeight: '500' }}>Bankroll Management</Text>
             </View>
             <View style={[styles.mainContainer, { backgroundColor: grayBackground, borderColor: grayBorder }]}>
-                {/* Add bankroll management components here */}
-                <ClearView style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 8 }}>
-                    <Text style={{ fontSize: 18, }}>Total Bankroll</Text>
-                    <Text style={{ fontSize: 18, fontWeight: '600' }}>${totalBankroll}</Text>
-                </ClearView>
-                <ProgressBar
-                    segments={segments}
-                    unallocatedPercentage={unallocatedPercentage}
-                />
-                <ClearView style={styles.legendContainer}>
-                    {
-                        segments.map((segment, index) => (
-                            <ClearView key={index} style={styles.legendItem}>
-                                <View style={[styles.legendColor, { backgroundColor: segment.color }]} />
-                                <Text style={styles.legendText}>{segment.bookieName}</Text>
-                                <Text style={[styles.legendText, { marginLeft: 4, opacity: 0.6, }]}>{segment.percentage.toFixed(1)}%</Text>
-                            </ClearView>
-                        ))
-                    }
-                </ClearView>
+                {!hasBankroll ? (
+                    <>
+                        <Text style={styles.emptyTitle}>Set up your bankroll</Text>
+                        <Text style={styles.emptyDescription}>
+                            {signedIn
+                                ? 'Set a bankroll amount greater than zero in your preferences to see how your recorded sportsbook balances compare with your budget. This is a tracking tool, not an enforced spending limit.'
+                                : 'Sign in and set up your preferences to use Bankroll Management.'}
+                        </Text>
+                        {signedIn && (
+                            <TouchableOpacity accessibilityRole="button" onPress={handleEditPreferences}
+                                style={[styles.setupButton, { backgroundColor: grayBorder }]}>
+                                <Text style={{ fontSize: 16, fontWeight: '600' }}>Edit Preferences</Text>
+                            </TouchableOpacity>
+                        )}
+                    </>
+                ) : (
+                    <>
+                        <ClearView style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 8 }}>
+                            <Text style={{ fontSize: 18 }}>Total Bankroll</Text>
+                            <Text style={{ fontSize: 18, fontWeight: '600' }}>${totalBankroll}</Text>
+                        </ClearView>
+                        {allocationOutOfRange ? (
+                            <Text style={styles.emptyDescription}>
+                                Recorded balances are outside your configured bankroll range. Review your balances or update your preferences; the allocation chart is unavailable.
+                            </Text>
+                        ) : (
+                            <ProgressBar segments={segments} unallocatedPercentage={unallocatedPercentage} />
+                        )}
+                        <ClearView style={styles.legendContainer}>
+                            {segments.map((segment, index) => (
+                                <ClearView key={index} style={styles.legendItem}>
+                                    <View style={[styles.legendColor, { backgroundColor: segment.color }]} />
+                                    <Text style={styles.legendText}>{segment.bookieName}</Text>
+                                    <Text style={[styles.legendText, { marginLeft: 4, opacity: 0.6 }]}>{segment.percentage.toFixed(1)}%</Text>
+                                </ClearView>
+                            ))}
+                        </ClearView>
+                    </>
+                )}
             </View>
         </>
     );
 }
 
 const styles = StyleSheet.create({
+    emptyTitle: {
+        fontSize: 16,
+        fontWeight: '600',
+        marginBottom: 8,
+    },
+    emptyDescription: {
+        fontSize: 14,
+        lineHeight: 20,
+    },
+    setupButton: {
+        marginTop: 12,
+        minHeight: 44,
+        padding: 12,
+        borderRadius: 8,
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
     container: {
         flex: 1,
     },

@@ -59,8 +59,8 @@ The Profile page will be used to see general player information, as well as the 
    - Set bankroll limits or alerts (e.g., notify when bankroll drops below a certain threshold)
 
 7. **Achievements/Badges**:
-   - Display achievements or badges earned based on betting activities or milestones
-   - Gamify the experience by offering challenges or goals to unlock new achievements
+   - Not planned: do not reward wagering activity or outcomes with achievements,
+     badges, challenges, or unlockable goals.
 
 8. **Social Features**:
    - Connect with friends or other users

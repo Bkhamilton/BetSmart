@@ -4,7 +4,6 @@ import { Text, View, ScrollView } from '@/components/Themed';
 import { UserContext } from '@/contexts/UserContext';
 import ProfileMainInfo from '@/components/Profile/ProfilePage/ProfileMainInfo';
 import UserFavorites from '@/components/Profile/ProfilePage/UserFavorites';
-import Achievements from '@/components/Profile/ProfilePage/Achievements';
 import AddBookie from '@/components/Modals/AddBookie';
 import LoginPage from '@/components/Modals/LoginPage';
 import SignUpPage from '@/components/Modals/SignUpPage';
@@ -140,13 +139,12 @@ export default function ProfileScreen() {
                     handleSignIn={openLoginModal}
                 /> 
                 {signedIn && <HistorySyncStatus />}
-                <UserFavorites player={"Zion Williamson"}/>
+                <UserFavorites />
                 <ActiveBookies 
                     addBookie={openAddBookieModal}
                     openOptions={onOpenOptions}
                 />
                 <BettingPreferences />
-                <Achievements />
                 <BankrollManagement />
             </ScrollView>
         </>

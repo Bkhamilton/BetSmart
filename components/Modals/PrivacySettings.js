@@ -1,6 +1,6 @@
 import React from 'react';
-import { StyleSheet, TouchableWithoutFeedback, Linking } from 'react-native';
-import { Text, View, Modal, TouchableOpacity } from '@/components/Themed';
+import { StyleSheet, TouchableWithoutFeedback, Linking, Alert } from 'react-native';
+import { Text, View, Modal, TouchableOpacity, ScrollView } from '@/components/Themed';
 import useTheme from '@/hooks/useTheme';
 
 export default function PrivacySettings({ visible, close }) {
@@ -9,22 +9,32 @@ export default function PrivacySettings({ visible, close }) {
 
     const privacyFeatures = [{
         id: 1,
-        title: 'Data Collection',
-        description: 'This app does not collect or store any personal data. Your betting information and preferences are stored locally on your device and are not shared with anyone.',
+        title: 'Accounts and Recorded Data',
+        description: 'Supabase Auth processes your email, password and account sessions. Your profile is stored in Supabase. Recorded bets are saved in SQLite on your device for offline use, and history sync sends supported betting records to Supabase under your account. Local changes may remain unsynced until a successful connection.',
     },
     {
         id: 2,
-        title: 'Notifications',
-        description: 'Push notifications are currently not available. This section will allow you to manage notification preferences when they are added in a future update.'
+        title: 'Preferences and Other Local Data',
+        description: 'The current release keeps sportsbook balances, transactions and betting preferences on your device; they are not yet included in history sync. Appearance settings are device-local. BetSmart records bets placed elsewhere and does not require your sportsbook login credentials.'
     },
     {
         id: 3,
         title: 'Location Services',
-        description: 'Location services are not used in this app. This section will allow you to manage location preferences when they are added in a future update.'
+        description: 'The app requests foreground location permission to check your state against its supported betting-state list. If allowed, it obtains your position and uses device geocoding services to determine the state. You can manage permission in your device settings. This check is not a guarantee of legal eligibility.'
+    },
+    {
+        id: 4,
+        title: 'Data Controls',
+        description: 'Signing out does not delete your cloud account or history. Secure account deletion, data export and a dedicated data-collection consent flow are not yet available. Clear-data controls are not a substitute for cloud account deletion.'
     }];
 
-    const openPrivacyPolicy = () => {
-        Linking.openURL('https://github.com/Bkhamilton/BetSmart/blob/main/PrivacyPolicy.md');
+    const openPrivacyPolicy = async () => {
+        try {
+            await Linking.openURL('https://github.com/Bkhamilton/BetSmart/blob/main/PrivacyPolicy.md');
+        } catch (error) {
+            console.error('Unable to open privacy policy:', error);
+            Alert.alert('Unable to open privacy policy', 'Please try again later.');
+        }
     };
 
     return (
@@ -34,9 +44,12 @@ export default function PrivacySettings({ visible, close }) {
             visible={visible}
             onRequestClose={close}
         >
-            <TouchableWithoutFeedback onPress={close}>
-                <View style={styles.container}>
-                    <View style={styles.privacyBox}>
+            <View style={styles.container}>
+                <TouchableWithoutFeedback onPress={close} accessibilityLabel="Dismiss privacy settings" accessibilityRole="button">
+                    <View style={[StyleSheet.absoluteFillObject, { backgroundColor: 'transparent' }]} />
+                </TouchableWithoutFeedback>
+                <View style={styles.privacyBox}>
+                    <ScrollView>
                         <View style={{ paddingVertical: 8 }}>
                             <Text style={{ fontSize: 18, fontWeight: 'bold', textAlign: 'center' }}>Privacy Settings</Text>
                         </View>
@@ -49,7 +62,7 @@ export default function PrivacySettings({ visible, close }) {
                             ))
                         }
                         <View style={{ paddingVertical: 8 }}>
-                            <Text style={{ fontSize: 16, fontWeight: 'bold' }}>4. Privacy Policy</Text>
+                            <Text style={{ fontSize: 16, fontWeight: 'bold' }}>5. Privacy Policy</Text>
                             <Text style={{ fontSize: 14 }}>Read our privacy policy to learn more about how we handle your information.</Text>
                             <TouchableOpacity 
                                 style={[styles.privacyButton, { backgroundColor: grayBackground, borderColor: grayBorder }]}
@@ -58,9 +71,13 @@ export default function PrivacySettings({ visible, close }) {
                                 <Text style={{ fontSize: 14 }}>View Privacy Policy</Text>
                             </TouchableOpacity>
                         </View>
-                    </View>
+                    </ScrollView>
+                    <TouchableOpacity accessibilityRole="button" onPress={close}
+                        style={[styles.privacyButton, { backgroundColor: grayBackground, borderColor: grayBorder }]}>
+                        <Text>Close</Text>
+                    </TouchableOpacity>
                 </View>
-            </TouchableWithoutFeedback>
+            </View>
         </Modal>
     );
 }
@@ -75,6 +92,8 @@ const styles = StyleSheet.create({
     privacyBox: {
         padding: 16,
         borderRadius: 8,
+        width: '90%',
+        maxHeight: '85%',
     },
     privacyButton: {
         padding: 8,
@@ -82,5 +101,6 @@ const styles = StyleSheet.create({
         borderWidth: 1,
         alignItems: 'center',
         justifyContent: 'center',
+        minHeight: 44,
     },
 });

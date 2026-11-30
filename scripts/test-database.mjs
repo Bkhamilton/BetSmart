@@ -4,6 +4,8 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createTables } from '../api/sqlite/createTables.js';
+import { getProfitByPeriod } from '../db/data/data.js';
+import { getFavoritePlayer } from '../db/betslips/Legs.js';
 import {
   acknowledgeSyncOperation,
   claimPendingSyncOperations,
@@ -183,4 +185,83 @@ try {
 } finally {
   sqlite?.close();
   rmSync(directory, { recursive: true, force: true });
+}
+
+const profitDatabase = new DatabaseSync(':memory:');
+try {
+  profitDatabase.exec(`
+    CREATE TABLE BetSlips (id INTEGER PRIMARY KEY, userId INTEGER, date TEXT, betAmount REAL, winnings REAL);
+    CREATE TABLE BetSlipsResults (betSlipId INTEGER UNIQUE, result INTEGER);
+    INSERT INTO BetSlips VALUES
+      (1, 1, '2000-01-01', 25, 40),
+      (2, 1, date('now'), 10, 0),
+      (3, 1, date('now'), 20, 20),
+      (4, 1, date('now'), 30, 30),
+      (5, 1, date('now'), 50, 100),
+      (6, 2, date('now'), 100, 300);
+    INSERT INTO BetSlipsResults VALUES (1, 1), (2, 0), (3, -1), (4, -2), (6, 1);
+  `);
+  const profitDb = {
+    getAllAsync: async (sql, parameters) => profitDatabase.prepare(sql).all(...parameters),
+  };
+  assert.equal(await getProfitByPeriod(profitDb, 1), 5, 'All-time profit includes old wins less stakes, losses, and no pending/refund profit');
+  assert.equal(await getProfitByPeriod(profitDb, 1, '-7 days'), -10, 'Existing date filtering remains unchanged');
+  assert.equal(await getProfitByPeriod(profitDb, 2), 200, 'Profit is scoped to the account');
+  assert.equal(await getProfitByPeriod(profitDb, 3), 0, 'No history has zero profit');
+  profitDatabase.exec('UPDATE BetSlips SET betAmount = 70 WHERE id = 2');
+  assert.equal(await getProfitByPeriod(profitDb, 1), -55, 'A net loss is not reported as winning payouts');
+  console.log('PASS: all-time and period profit reconcile settled slip payouts and stakes per account.');
+} finally {
+  profitDatabase.close();
+}
+
+const favoritesDatabase = new DatabaseSync(':memory:');
+try {
+  favoritesDatabase.exec(`
+    CREATE TABLE BetSlips (id INTEGER PRIMARY KEY, userId INTEGER);
+    CREATE TABLE ParticipantBets (id INTEGER PRIMARY KEY, betSlipId INTEGER);
+    CREATE TABLE Legs (
+      id INTEGER PRIMARY KEY, participantBetId INTEGER, betMarketId INTEGER,
+      targetNameSnapshot TEXT, targetTypeSnapshot TEXT
+    );
+    CREATE TABLE BetMarkets (id INTEGER PRIMARY KEY, betTargetId INTEGER);
+    CREATE TABLE BetTargets (id INTEGER PRIMARY KEY, targetName TEXT, targetType TEXT);
+    INSERT INTO BetSlips VALUES (1, 1), (2, 1), (3, 1), (4, 2), (5, 3);
+    INSERT INTO ParticipantBets VALUES (1, 1), (2, 2), (3, 3), (4, 4), (5, 5);
+    INSERT INTO BetTargets VALUES (1, 'Player A', 'Player'), (2, 'Team A', 'Team');
+    INSERT INTO BetMarkets VALUES (1, 1), (2, 2);
+    INSERT INTO Legs VALUES
+      (1, 1, 1, NULL, NULL),
+      (2, 1, NULL, 'Player A', 'Player'),
+      (3, 2, NULL, 'Player A', 'Player'),
+      (4, 1, NULL, 'Player B', 'Player'),
+      (5, 3, NULL, 'Player B', 'Player'),
+      (6, 3, NULL, 'Player C', 'Player'),
+      (7, 4, NULL, 'Other Account Player', 'Player'),
+      (8, 1, 2, NULL, NULL),
+      (9, 5, 2, NULL, NULL),
+      (10, 3, NULL, ' ', 'Player');
+  `);
+  const favoritesDb = {
+    getAllAsync: async (sql, parameters) => favoritesDatabase.prepare(sql).all(...parameters),
+  };
+  assert.equal(await getFavoritePlayer(favoritesDb, 3), null, 'Team bets are not player bets');
+  assert.equal(await getFavoritePlayer(favoritesDb, 99), null, 'No history returns no player');
+  assert.deepEqual({ ...await getFavoritePlayer(favoritesDb, 2) }, { name: 'Other Account Player', count: 1 });
+  let randomIndex = 0;
+  favoritesDatabase.function('random', () => randomIndex++);
+  const first = await getFavoritePlayer(favoritesDb, 1);
+  randomIndex = 0;
+  favoritesDatabase.function('random', () => -randomIndex++);
+  const second = await getFavoritePlayer(favoritesDb, 1);
+  assert.equal(first.count, 2, 'Multiple player legs on one slip count once');
+  assert.equal(second.count, 2, 'Only the highest-frequency players can win a tie');
+  assert.deepEqual(new Set([first.name, second.name]), new Set(['Player A', 'Player B']),
+    'Changing random tie ordering can select either top player');
+  favoritesDatabase.exec('DELETE FROM Legs WHERE id = 5');
+  assert.deepEqual({ ...await getFavoritePlayer(favoritesDb, 1) }, { name: 'Player A', count: 2 },
+    'A sole highest-frequency player is always chosen over less frequent players');
+  console.log('PASS: favorite players use snapshots/legacy targets, unique slips, random ties and account isolation.');
+} finally {
+  favoritesDatabase.close();
 }

@@ -3,56 +3,74 @@ import { StyleSheet } from 'react-native';
 import { UserContext } from '@/contexts/UserContext';
 import { DBContext } from '@/contexts/DBContext';
 import { getTotalBetSlips } from '@/db/betslips/BetSlips';
-import { getBetSlipResultsWinnings } from '@/db/betslips/BetSlipsResults';
+import { getProfitByPeriod } from '@/db/data/data';
+import { HistorySyncContext } from '@/contexts/HistorySyncContext';
 import { Text, View, TouchableOpacity } from '@/components/Themed';
 import useTheme from '@/hooks/useTheme';
 import useRouting from '@/hooks/useRouting';
 import { FontAwesome6 } from '@expo/vector-icons';
 
 export default function ProfileMainInfo({ handleSignIn }) {
-    const { user, signedIn } = useContext(UserContext);
+    const { user, signedIn, trigger } = useContext(UserContext);
     const { db } = useContext(DBContext);
-    const [totalBets, setTotalBets] = useState(0);
-    const [totalWinnings, setTotalWinnings] = useState(0);
+    const { revision } = useContext(HistorySyncContext);
+    const [stats, setStats] = useState(null);
+    const [retry, setRetry] = useState(0);
     const { iconColor, grayBackground, grayBorder } = useTheme();
     const { handleEditProfile } = useRouting();
 
     useEffect(() => {
-        if (!signedIn || !user?.id) {  // Changed to use optional chaining
-            setTotalBets(0);
-            setTotalWinnings(0);
-            return;
-        }
-        
-        getTotalBetSlips(db, user.id)  // Use user.id instead of destructured id
-            .then((total) => setTotalBets(total))
-            .catch((error) => console.error('Error getting total bet slips:', error));
+        let active = true;
+        setStats(null);
+        if (!signedIn || !user?.id || !db) return;
 
-        getBetSlipResultsWinnings(db, user.id)  // Use user.id here too
-            .then((winnings) => setTotalWinnings(winnings[0].totalWinnings ? winnings[0].totalWinnings.toFixed(2) : 0))
-            .catch((error) => console.error('Error getting total winnings:', error));
-    }, [user, signedIn]);
+        Promise.all([getTotalBetSlips(db, user.id), getProfitByPeriod(db, user.id)])
+            .then(([totalBets, netProfit]) => {
+                if (active) setStats({ owner: user.id, totalBets, netProfit, error: false });
+            })
+            .catch((error) => {
+                console.error('Error loading profile statistics:', error);
+                if (active) setStats({ owner: user.id, error: true });
+            });
+        return () => { active = false; };
+    }, [db, user?.id, signedIn, trigger, revision, retry]);
+
+    const currentStats = signedIn && stats?.owner === user?.id ? stats : null;
+    const totalBets = !signedIn ? 0 : currentStats && !currentStats.error ? currentStats.totalBets : '--';
+    const netProfit = !signedIn ? '$0.00' : currentStats && !currentStats.error
+        ? `${currentStats.netProfit < 0 ? '-' : ''}$${Math.abs(currentStats.netProfit).toFixed(2)}`
+        : '--';
 
     return (
         <View style={styles.container}>
             <View style={{ justifyContent: 'center', flex: 1 }}>
                 <View style={{ paddingVertical: 4, marginBottom: 8 }}>
                     <Text style={{ fontSize: 20, fontWeight: 'bold' }}>
-                        {signedIn ? user?.name : 'No User'}  {/* Use optional chaining */}
+                        {signedIn ? user?.name : 'No User'}
                     </Text>
                 </View>
                 <Text style={{ fontSize: 16, marginBottom: 12 }}>{signedIn ? user?.username : ''}</Text>
                 
                 <View style={styles.statsContainer}>
                     <View style={[styles.statCard, { backgroundColor: grayBackground, borderColor: grayBorder }]}>
-                        <Text style={styles.statValue}>{totalBets}</Text>
+                        <Text accessibilityLabel={`Total Bets: ${totalBets} unique bet slips`} style={styles.statValue}>{totalBets}</Text>
                         <Text style={styles.statLabel}>Total Bets</Text>
                     </View>
                     <View style={[styles.statCard, { backgroundColor: grayBackground, borderColor: grayBorder }]}>
-                        <Text style={styles.statValue}>${totalWinnings}</Text>
-                        <Text style={styles.statLabel}>All Time</Text>
+                        <Text accessibilityLabel={`All-time Net Profit: ${netProfit}`} style={styles.statValue}>{netProfit}</Text>
+                        <Text style={styles.statLabel}>Net Profit</Text>
                     </View>
                 </View>
+                {currentStats?.error && (
+                    <View>
+                        <Text accessibilityLiveRegion="polite">Statistics could not be loaded.</Text>
+                        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Retry profile statistics"
+                            onPress={() => setRetry(value => value + 1)}
+                            style={[styles.editProfileButton, { borderColor: grayBorder, backgroundColor: grayBackground, minHeight: 44, justifyContent: 'center' }]}>
+                            <Text>Retry</Text>
+                        </TouchableOpacity>
+                    </View>
+                )}
 
                 <View style={{ marginTop: 12 }}>
                     {signedIn ? (

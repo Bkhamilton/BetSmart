@@ -139,6 +139,34 @@ export const getFavoriteBetType = async (db, userId) => {
     }
 };
 
+export const getFavoritePlayer = async (db, userId) => {
+    try {
+        const players = await db.getAllAsync(`
+            WITH player_bets AS (
+                SELECT B.id AS slipId,
+                    TRIM(COALESCE(NULLIF(TRIM(L.targetNameSnapshot), ''), T.targetName)) AS name
+                FROM BetSlips B
+                JOIN ParticipantBets P ON P.betSlipId = B.id
+                JOIN Legs L ON L.participantBetId = P.id
+                LEFT JOIN BetMarkets M ON M.id = L.betMarketId
+                LEFT JOIN BetTargets T ON T.id = M.betTargetId
+                WHERE B.userId = ?
+                    AND LOWER(TRIM(COALESCE(L.targetTypeSnapshot, T.targetType))) = 'player'
+            )
+            SELECT name, COUNT(DISTINCT slipId) AS count
+            FROM player_bets
+            WHERE name IS NOT NULL AND name <> ''
+            GROUP BY name
+            ORDER BY count DESC, RANDOM()
+            LIMIT 1
+        `, [userId]);
+        return players[0] ?? null;
+    } catch (error) {
+        console.error('Error getting favorite player:', error);
+        throw error;
+    }
+};
+
 // Function to get all legs given an array of participantBetIds
 export const getLegsByParticipantBetIds = async (db, participantBetIds) => {
     try {

@@ -1,5 +1,5 @@
-// Function to get total profit from bet slips for a specific user over a specific period
-export const getProfitByPeriod = async (db, userId, period) => {
+// A null period includes the user's complete recorded history.
+export const getProfitByPeriod = async (db, userId, period = null) => {
     try {
         // Optimized query to calculate profit in a single pass
         const result = await db.getAllAsync(`
@@ -16,8 +16,8 @@ export const getProfitByPeriod = async (db, userId, period) => {
             LEFT JOIN 
                 BetSlipsResults R ON B.id = R.betSlipId
             WHERE 
-                B.userId = ? AND B.date >= date('now', ?)
-            `, [userId, period]);
+                B.userId = ? ${period === null ? '' : "AND B.date >= date('now', ?)"}
+            `, period === null ? [userId] : [userId, period]);
         return result[0].totalProfit;
     } catch (error) {
         console.error('Error getting bet slip result:', error);
