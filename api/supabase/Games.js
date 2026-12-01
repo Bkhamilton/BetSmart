@@ -82,7 +82,7 @@ export const getAllRelevantGames = async (supabase) => {
 
     const { data, error } = await supabase
         .from('Games')
-        .select('gameId, seasonId, date, timestamp, homeTeamId, awayTeamId')
+        .select('id, gameId, seasonId, date, timestamp, homeTeamId, awayTeamId')
         .gte('date', oneWeekAgo)
         .order('date');
 

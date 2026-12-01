@@ -364,24 +364,25 @@ export const syncGameResults = async (db, supabase) => {
 };
 
 export const resyncGames = async (db, supabase, games) => {
-    // TODO: Implement resync logic for games
-    // Get all upcoming games from supabase
-    // Add all that are not in the database
-    // If a game is already in the database, do nothing
     try {
-
         await db.withTransactionAsync(async () => {
             for (const game of games) {
-                const existingGame = await db.getAllAsync('SELECT * FROM Games WHERE gameId = ?', [game.gameId]);
-
+                const existingGame = await db.getAllAsync('SELECT id FROM Games WHERE gameId = ?', [game.gameId]);
+                if (existingGame.length > 1) throw new Error(`Duplicate local game ID: ${game.gameId}`);
                 if (existingGame.length === 0) {
                     await insertFullGame(db, game.id, game.gameId, game.seasonId, game.date, game.timestamp, game.homeTeamId, game.awayTeamId);
+                } else {
+                    await db.runAsync(
+                        'UPDATE Games SET seasonId = ?, date = ?, timestamp = ?, homeTeamId = ?, awayTeamId = ? WHERE gameId = ?',
+                        [game.seasonId, game.date, game.timestamp, game.homeTeamId, game.awayTeamId, game.gameId]
+                    );
                 }
             }
-        })
+        });
         console.log('Games resynced successfully');
     } catch (error) {
         console.error('Error resyncing games:', error);
+        throw error;
     }
 };
 
