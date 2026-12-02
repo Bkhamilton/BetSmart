@@ -1,50 +1,78 @@
 import React from 'react';
-import { StyleSheet, Dimensions } from 'react-native';
-import { TouchableOpacity, Text, View, ClearView } from '@/components/Themed';
+import { StyleSheet } from 'react-native';
+import { Text, ClearView } from '@/components/Themed';
 import useTheme from '@/hooks/useTheme';
 
-const { width: screenWidth } = Dimensions.get('window');
-const CARD_WIDTH = screenWidth * 0.9;
-const CARD_SPACING = 16;
-
-export default function InsightCard({ title }) {
-
-    const { grayBackground, grayBorder } = useTheme();
+export default function InsightCard({ title, kind, observation, takeaway, width, children }) {
+    const { grayBackground, grayBorder, grayText, accentBlue } = useTheme();
 
     return (
-        <View style={[styles.card, { width: CARD_WIDTH, backgroundColor: grayBackground, borderColor: grayBorder }]}>
-            <ClearView>
-                <Text style={styles.nameText}>{title.name}</Text>
-                <Text style={styles.descriptionText}>{title.description}</Text>
+        <ClearView style={[styles.card, { width, backgroundColor: grayBackground, borderColor: grayBorder }]}>
+            <ClearView style={styles.eyebrowRow}>
+                <Text style={[styles.eyebrow, { color: accentBlue }]}>{kind}</Text>
+                <Text style={[styles.sample, { color: grayText }]}>SAMPLE</Text>
             </ClearView>
-            <ClearView>
-                {/* Example Bets Here */}
+            <Text style={styles.title}>{title}</Text>
+            <Text style={[styles.observation, { color: grayText }]}>{observation}</Text>
+            <ClearView style={styles.visual}>{children}</ClearView>
+            <ClearView style={[styles.takeaway, { borderColor: grayBorder }]}>
+                <Text style={[styles.takeawayLabel, { color: accentBlue }]}>CONSIDER</Text>
+                <Text style={styles.takeawayText}>{takeaway}</Text>
             </ClearView>
-        </View>
+        </ClearView>
     );
 }
 
 const styles = StyleSheet.create({
     card: {
         borderWidth: 1,
-        borderRadius: 12,
+        borderRadius: 16,
         padding: 16,
-        marginRight: CARD_SPACING,
-        shadowOffset: {
-            width: 0,
-            height: 2,
-        },
-        shadowOpacity: 0.25,
-        shadowRadius: 3.84,
-        elevation: 5,
+        marginRight: 16,
     },
-    nameText: {
-        fontSize: 16,
-        fontWeight: '500',
+    eyebrowRow: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        marginBottom: 8,
     },
-    descriptionText: {
+    eyebrow: {
+        fontSize: 11,
+        fontWeight: '700',
+        letterSpacing: 0.6,
+        textTransform: 'uppercase',
+    },
+    sample: {
+        fontSize: 10,
+        fontWeight: '700',
+        letterSpacing: 0.5,
+    },
+    title: {
+        fontSize: 20,
+        fontWeight: '700',
+        marginBottom: 6,
+    },
+    observation: {
         fontSize: 14,
-        fontWeight: '400',
-        width: 300,
+        lineHeight: 20,
+    },
+    visual: {
+        marginTop: 16,
+        marginBottom: 16,
+    },
+    takeaway: {
+        borderTopWidth: 1,
+        paddingTop: 12,
+        marginTop: 'auto',
+    },
+    takeawayLabel: {
+        fontSize: 10,
+        fontWeight: '700',
+        letterSpacing: 0.6,
+        marginBottom: 4,
+    },
+    takeawayText: {
+        fontSize: 13,
+        lineHeight: 19,
     },
 });

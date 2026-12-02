@@ -17,9 +17,10 @@ The Insights Tab provides users with actionable insights, performance analysis, 
 
 ### 3. **BetAnalysis**
 
--   Analyzes the user's betting performance.
--   Props:
-    -   `streak`: The user's current streak data.
+-   Shows a nine-card, swipeable preview of behavioral insight categories, independently of streak.
+-   Every card is labeled as a sample; all values and observations are hardcoded, not derived from the user's history or preferences.
+-   The parlay comparison splits the same total stake across its legs. The market movement timeline is illustrative only.
+-   All nine cards are visible for review; selecting the most relevant insights and connecting real data are future work.
 
 ### 4. **TopBet**
 

@@ -31,7 +31,7 @@ export default function AnalysisView({ streak, topBet, actionableInsights }: Ana
     return (
         <ScrollView>
             <InsightIntro streak={streak} />
-            <BetAnalysis streak={streak} />
+            <BetAnalysis />
             {/* Insight #1 - Top Performer */}
             {actionableInsights.length > 0 && (
                 <View style={{ padding: 16, justifyContent: 'center', alignItems: 'center' }}>
