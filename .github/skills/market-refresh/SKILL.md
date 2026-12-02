@@ -9,7 +9,7 @@ Use this skill when asked to run the existing standalone market refresh. It
 fetches moneylines, spreads, and totals for supported active leagues; it does
 not fetch player props or configure a schedule.
 
-1. Read `README.md` under "Standalone market refresh" and check
+1. Read `docs/Operations.md` under "Standalone market refresh" and check
    `services/market-refresh.mjs` for current requirements and behavior.
 2. Before running, confirm the intended Supabase project and that the user
    authorizes a live refresh if they have not already done so. The refresh

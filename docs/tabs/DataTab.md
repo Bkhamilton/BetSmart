@@ -1,6 +1,28 @@
 # Data Tab Documentation
 
-The Data Tab provides users with a detailed view of their analytics and allows them to refresh and filter data based on specific timeframes. Below is an overview of its components and functionality.
+The Data Tab has a Summary view and an Analytics view. Both use the selected
+timeframe and can be refreshed by pulling down. All includes the complete
+recorded history, not just the past ten years.
+
+The existing Summary displays net profit, won slips, win rate, ROI, and total
+stake. Its win rate and ROI use all recorded slips and stake in the selected
+period, including open slips; these definitions are not restricted to settled
+wins and losses.
+
+Analytics shows a cumulative net-profit chart and sportsbook, sport, and league
+breakdowns. Dates refer to when slips were recorded, not settlement dates.
+Winning profit is payout minus stake; losing profit is negative stake. Pending
+and refunded slips contribute zero. A winning slip without a payout is flagged
+and excluded from profit totals. Counts include all recorded slips, while the
+wins/losses count excludes pending and refunded slips.
+If a slip has multiple result rows, its most recently inserted result is used.
+
+Each slip appears once per breakdown. Slips with multiple sports or leagues
+are grouped separately, rather than assigning the full profit to every leg.
+Missing category information is shown as Unknown. Historical snapshots take
+precedence over current reference data. The chart displays up to the latest
+30 dates with settled wins/losses; cumulative values include the entire
+selected period.
 
 ## Components
 
@@ -14,7 +36,7 @@ The Data Tab provides users with a detailed view of their analytics and allows t
 
 ### 2. **AnalyticsDisplay**
 
--   Displays the analytics data in a structured format.
+-   Displays the original Summary metrics.
 -   Props:
     -   `data`: The analytics data to be displayed.
 
@@ -23,6 +45,11 @@ The Data Tab provides users with a detailed view of their analytics and allows t
 -   Wraps the analytics display and enables scrolling.
 -   Includes a refresh control for reloading data.
 
+### 4. **DetailedAnalytics**
+
+-   Displays the Analytics chart, readable daily values, and category breakdowns.
+-   Shows loading, no-data, missing-payout, and retryable error states.
+
 ## Functionality
 
 ### State and Hooks
@@ -30,16 +57,19 @@ The Data Tab provides users with a detailed view of their analytics and allows t
 -   The `useHookData` custom hook provides the following:
     -   `selectTime`: Function to change the selected timeframe.
     -   `selectedTime`: The current timeframe selected by the user.
-    -   `data`: The analytics data to be displayed.
-    -   `refreshData`: Function to refresh the analytics data.
+    -   `data`: The summary data to be displayed.
+    -   `refreshData`: Function to refresh the summary data.
+
+-   `useDataAnalytics` loads the detailed view and refreshes it when the
+    timeframe, account, local changes, or history sync revision changes.
 
 ### Refresh Control
 
 -   The `RefreshControl` component is used to enable pull-to-refresh functionality.
--   When triggered, it calls the `refreshData` function to reload the analytics data.
+-   When triggered, it reloads the currently selected view.
 
 ## Future Enhancements
 
 -   Add support for advanced filtering options.
--   Include visualizations such as charts or graphs for better data representation.
+-   Add further visualizations and breakdowns.
 -   Provide export functionality for analytics data.

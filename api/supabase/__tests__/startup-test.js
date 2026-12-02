@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { checkForUpdates, syncInitialData } from '../startup';
-import { syncPlayers, syncSeasons, updateGameInfo } from '../sync';
+import { syncPlayers, syncSeasons, updateGameInfo, resyncGames } from '../sync';
 import { getAllUpcomingGames } from '../Games';
 import { getAllUpcomingGames as getLocalUpcomingGames } from '@/db/general/Games';
 import { getLastUpdatedMarket as getLocalLastUpdatedMarket } from '@/db/api/BetMarkets';
@@ -25,6 +25,7 @@ jest.mock('../sync', () => ({
   syncBetMarkets: jest.fn(),
   updateGameInfo: jest.fn(),
   updateMarkets: jest.fn(),
+  resyncGames: jest.fn(),
 }));
 jest.mock('../Games', () => ({ getAllUpcomingGames: jest.fn() }));
 jest.mock('@/db/general/Games', () => ({ getAllUpcomingGames: jest.fn() }));
@@ -75,6 +76,7 @@ test('does not refresh games solely for unchanged seasons', async () => {
   await checkForUpdates({}, {});
   expect(syncSeasons).toHaveBeenCalledTimes(1);
   expect(updateGameInfo).not.toHaveBeenCalled();
+  expect(resyncGames).toHaveBeenCalledWith({}, {}, []);
 });
 
 test('does not refresh games or advance the sync date if season sync fails', async () => {

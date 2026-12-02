@@ -3,6 +3,7 @@ import { UserContext } from '@/contexts/UserContext';
 import { DBContext } from '@/contexts/DBContext';
 import { HistorySyncContext } from '@/contexts/HistorySyncContext';
 import { getProfitByPeriod, getWonBetSlipCountByPeriod, getWinRateByPeriod, getROIByPeriod, getTotalBetAmountByPeriod } from '@/db/data/data';
+import { DATA_PERIODS } from '@/db/data/analytics';
 
 const useHookData = () => {
 
@@ -24,25 +25,6 @@ const useHookData = () => {
         setSelectedTime(timeRange);
     };
     
-    const getSQLPeriod = (selectedTime) => {
-        switch (selectedTime) {
-            case 'All':
-                return '-10 year'; // This will include all records
-            case '7D':
-                return '-7 days';
-            case '1M':
-                return '-1 month';
-            case '3M':
-                return '-3 months';
-            case '6M':
-                return '-6 months';
-            case '1Y':
-                return '-1 year';
-            default:
-                return 'start of time'; // Default to include all records
-        }
-    };
-
     const fetchData = async () => {
         const request = ++requestId.current;
         if (!user || !db) {
@@ -51,7 +33,7 @@ const useHookData = () => {
             return;
         }
         try {
-            const period = getSQLPeriod(selectedTime);
+            const period = DATA_PERIODS[selectedTime];
             const profit = await getProfitByPeriod(db, user.id, period);
             const wonCount = await getWonBetSlipCountByPeriod(db, user.id, period);
             const rate = await getWinRateByPeriod(db, user.id, period);

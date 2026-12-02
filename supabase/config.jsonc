@@ -449,6 +449,17 @@
     }
   },
 
+  "functions": {
+    "schedule-refresh": {
+      "entrypoint": "./functions/schedule-refresh/index.mjs",
+      "verify_jwt": false
+    },
+    "market-refresh": {
+      "entrypoint": "./functions/market-refresh/index.mjs",
+      "verify_jwt": false
+    }
+  },
+
   "edge_runtime": {
     "enabled": true,
     // Supported request policies: `oneshot`, `per_worker`.

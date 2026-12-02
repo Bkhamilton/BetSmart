@@ -4,7 +4,7 @@ import { syncBookies, syncLeagues, syncSeasons, syncTeams, syncPlayers } from "@
 import { syncLeagueProps, syncLeaguePropsInfo } from "@/api/supabase/sync";
 import { syncGames } from "@/api/supabase/sync";
 import { syncBetTypes, syncBetTargets, syncBetFormats, syncBetMarkets } from "@/api/supabase/sync";
-import { updateGameInfo, updateMarkets } from "@/api/supabase/sync";
+import { updateGameInfo, updateMarkets, resyncGames } from "@/api/supabase/sync";
 import { getAllUpcomingGames } from './Games';
 import { getAllUpcomingGames as getAllUpcomingGamesDB } from '@/db/general/Games';
 import { getLastUpdatedMarket as getLastUpdatedMarketDB } from '@/db/api/BetMarkets';
@@ -57,6 +57,7 @@ export const checkForUpdates = async (db, supabase) => {
             console.log('Checking for new data in Supabase');
             const games = await getAllUpcomingGames(supabase);
             const dbGames = await getAllUpcomingGamesDB(db);
+            await resyncGames(db, supabase, games);
             if (games.length === dbGames.length) {
                 // There are no games to update
                 const lastUpdatedMarket = await getLastUpdatedMarket(supabase);
