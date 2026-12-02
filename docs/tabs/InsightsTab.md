@@ -42,14 +42,14 @@ The Insights Tab provides users with actionable insights, performance analysis, 
 
 ### Actionable Insights
 
--   **State Variables**:
-
-    -   `actionableInsights`: Stores the list of insights fetched from the database.
-    -   `loading`: Indicates whether the data is still loading.
-
--   **Data Fetching**:
-    -   Insights are fetched using the `getActionableInsights` utility function.
-    -   The function retrieves insights based on the user's ID from the database.
+-   `getActionableInsights` reads the signed-in user's recorded slips from the last 90 days and creates up to three short messages. These are separate from the sample carousel.
+-   Messages consider larger stakes and losses, winning records with a negative return, market and league performance, recent changes, and singles versus parlays. The 20-bet category and 10-bet period minimums and 5% category return thresholds are initial heuristics, not statistical guarantees.
+-   The larger-stake rule compares the latest 30 days against 1.5 times the median stake from the previous 60 days; it requires at least 10 settled slips in each period and five larger stakes, with those stakes accounting for at least half and at most all of the net loss.
+-   At most one outcome breakdown message is shown, alongside distinct stake, trend, or format messages according to priority. Within an equally ranked category, larger absolute net results rank first. Only the first three qualifying messages are shown.
+-   Market and league messages only attribute profit to single-format slips with one participant and one leg. Unknown categories and unsupported odds are excluded from those breakdowns. Format comparisons require at least 10 settled slips per format; period comparisons require at least 10 per period.
+-   Each slip uses its latest result. Pending bets and refunds are excluded; a missing or invalid stake or winning payout causes a visible, retryable error instead of a misleading result. Periods use the recorded slip date and rolling 24-hour days.
+-   The page reloads on user, local history, and sync changes; account switches cannot display the prior user's messages.
+-   Chasing-loss messages are not generated: placement and result timestamps are not yet reliable enough to establish that a loss was known before a subsequent bet.
 
 ### Rendering Insights
 
@@ -58,25 +58,11 @@ The Insights Tab provides users with actionable insights, performance analysis, 
     -   A message describing the insight.
     -   Styling for better readability.
 
-### Text Color Logic
-
--   The `getTextColor` function determines the color of text based on the type of insight:
-    -   `success`: Green (`#2e7d32`)
-    -   `warning`: Orange (`#ed6c02`)
-    -   `improvement`: Red (`#d32f2f`)
-    -   `strategy`: Blue (`#1565c0`)
-    -   Default: Gray (`#333333`)
-
 ## Lifecycle Hooks
-
-### `useEffect` for Initialization
-
--   Creates temporary tables in the database using `createTempTables`.
--   Sets the `loading` state to `false` once initialization is complete.
 
 ### `useEffect` for Loading Insights
 
--   Fetches actionable insights when the user or loading state changes.
+-   Fetches actionable insights on account, history, sync, and retry changes.
 
 ## Future Enhancements
 
