@@ -67,8 +67,8 @@ const getExamples = () => [
     {
         title: 'Sticking to Your Unit',
         kind: 'On track',
-        observation: 'Your last 10 recorded stakes stayed within your selected unit range.',
-        takeaway: 'Keep checking your stakes against the plan you set.',
+        observation: 'All 10 of the latest sample stakes were within the selected unit range.',
+        takeaway: 'Check each stake against your plan.',
         visual: (
             <Panel>
                 <UnitSizes />
@@ -80,8 +80,8 @@ const getExamples = () => [
     {
         title: 'Bigger Than Your Unit',
         kind: 'Pay attention',
-        observation: '3 of your last 10 recorded stakes were above your large unit.',
-        takeaway: 'Review whether those larger stakes matched your plan.',
+        observation: '3 of the last 10 sample stakes exceeded the large unit.',
+        takeaway: 'Review whether those stakes matched your plan.',
         visual: (
             <Panel>
                 <UnitSizes />
@@ -93,8 +93,8 @@ const getExamples = () => [
     {
         title: 'Chasing Losses',
         kind: 'Pay attention',
-        observation: 'After 4 of your last 6 recorded losses, your next stake was larger.',
-        takeaway: 'If that was not part of your plan, decide your next stake in advance.',
+        observation: 'After 4 of the last 6 sample losses, the next stake was larger.',
+        takeaway: 'If unplanned, set your next stake in advance.',
         visual: (
             <Panel>
                 <Text style={styles.panelTitle}>ONE EXAMPLE</Text>
@@ -108,12 +108,12 @@ const getExamples = () => [
     {
         title: 'Pushing Your Limits',
         kind: 'Pay attention',
-        observation: 'Recorded stakes went over your daily limit on 2 of the last 7 days.',
-        takeaway: 'Review your limit and the days that went over it.',
+        observation: 'Sample stakes exceeded the daily limit on 2 of the last 7 days.',
+        takeaway: 'Review your limit and those days.',
         visual: (
             <Panel>
                 <Text style={styles.panelTitle}>EXAMPLE DAY</Text>
-                <Meter label="Your daily limit" value="$100" percent={80} />
+                <Meter label="Example daily limit" value="$100" percent={80} />
                 <Meter label="Recorded stakes" value="$125" percent={100} />
                 <DetailRow label="Over your limit" value="$25" />
             </Panel>
@@ -122,8 +122,8 @@ const getExamples = () => [
     {
         title: 'When Bets Add Up',
         kind: 'Take a look',
-        observation: 'Three recorded bets on the same event put $45 at risk together.',
-        takeaway: 'Check your total exposure, not just the size of each bet.',
+        observation: 'Three sample bets on one event put $45 at risk.',
+        takeaway: 'Review total exposure across the event.',
         visual: (
             <Panel>
                 <Text style={styles.panelTitle}>SAME EVENT · OPEN BETS</Text>
@@ -137,8 +137,8 @@ const getExamples = () => [
     {
         title: 'The Parlay Trade-Off',
         kind: 'Take a look',
-        observation: 'See how this sample parlay compares with splitting the same stake across its legs.',
-        takeaway: 'A larger potential payout comes with multiple outcomes needing to win.',
+        observation: 'A $30 sample parlay vs. $10 singles on each of its 3 legs.',
+        takeaway: 'All 3 legs must win for the full parlay payout.',
         visual: (
             <Panel>
                 <Text style={styles.panelTitle}>$30 PARLAY · APPROX. +855 · LOST</Text>
@@ -154,8 +154,8 @@ const getExamples = () => [
     {
         title: 'The Odds Tell a Story',
         kind: 'Take a look',
-        observation: 'A winning record did not necessarily mean a profit in this sample.',
-        takeaway: 'Look at the price and net result alongside the hit rate.',
+        observation: '6 wins from 10, but a $10 net loss in this sample.',
+        takeaway: 'Consider odds and net result, not hit rate alone.',
         visual: (
             <Panel>
                 <Text style={styles.panelTitle}>10 EXAMPLE BETS · -200 EACH</Text>
@@ -169,8 +169,8 @@ const getExamples = () => [
     {
         title: 'The Line Is Moving',
         kind: 'Take a look',
-        observation: 'The price changed before and after this sample bet was placed.',
-        takeaway: 'Check the price and context when a market moves; movement alone does not tell you which side to take.',
+        observation: 'Sample odds moved before and after bet placement.',
+        takeaway: 'Check price and context; movement alone does not indicate a side.',
         visual: (
             <Panel>
                 <Text style={styles.panelTitle}>SAME SELECTION · EXAMPLE TIMELINE</Text>
@@ -184,15 +184,15 @@ const getExamples = () => [
     {
         title: 'Is the Risk Worth the Return?',
         kind: 'Take a look',
-        observation: 'Compare the stakes and potential returns of these two example bets.',
-        takeaway: 'Compare the amount at risk with the potential profit and your own stake plan.',
+        observation: 'Two sample bets compare risk with potential profit.',
+        takeaway: 'Weigh risk against potential profit and your stake plan.',
         visual: (
             <Panel>
                 <Text style={styles.panelTitle}>RISKING A LOT FOR A LITTLE · -600</Text>
                 <Meter label="Amount at risk" value="$1,000" percent={100} />
                 <Meter label="Potential profit" value="$166.67" percent={16.67} />
                 <DetailRow label="Total payout if won" value="$1,166.67" />
-                <DetailRow label="Selected unit" value="$100 · 10 units" />
+                <DetailRow label="Example unit" value="$100 · 10 units" />
                 <Text style={[styles.panelTitle, styles.secondExample]}>A LOT ON A LONGSHOT · +350</Text>
                 <Meter label="Amount at risk" value="$20" percent={28.57} />
                 <Meter label="Potential profit" value="$70" percent={100} />
@@ -283,7 +283,7 @@ const styles = StyleSheet.create({
     },
     panel: {
         borderWidth: 1,
-        borderRadius: 12,
+        borderRadius: 8,
         padding: 12,
     },
     panelTitle: {

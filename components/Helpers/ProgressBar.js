@@ -1,29 +1,42 @@
 import React from 'react';
 import { StyleSheet } from 'react-native';
-import { TouchableOpacity, Text, View } from '@/components/Themed';
+import { View } from '@/components/Themed';
 import useTheme from '@/hooks/useTheme';
 
-export default function ProgressBar({ segments, unallocatedPercentage }) {
+export default function ProgressBar({ segments, unallocatedPercentage, empty = false }) {
 
-    const { iconColor, grayBorder, grayBackground } = useTheme();
+    const { grayText, grayBorder, grayBackground } = useTheme();
 
     return (
-        <View style={[styles.progressBarContainer, { backgroundColor: grayBackground }]}>
-            {segments.map((segment, index) => (
-                <View
-                    key={index}
-                    style={[
-                        styles.progressSegment,
-                        { width: `${segment.percentage}%`, backgroundColor: segment.color },
-                    ]}
-                />
-            ))}
-            <View
-                style={[
-                    styles.progressSegment,
-                    { width: `${unallocatedPercentage}%`, backgroundColor: grayBorder },
-                ]}
-            />
+        <View
+            accessible={empty}
+            accessibilityRole={empty ? 'image' : undefined}
+            accessibilityLabel={empty ? 'Bankroll not set. Allocation chart unavailable.' : undefined}
+            style={[
+                styles.progressBarContainer,
+                { backgroundColor: grayBackground },
+                empty && { borderWidth: 1, borderColor: grayText },
+            ]}
+        >
+            {!empty && (
+                <>
+                    {segments.map((segment, index) => (
+                        <View
+                            key={index}
+                            style={[
+                                styles.progressSegment,
+                                { width: `${segment.percentage}%`, backgroundColor: segment.color },
+                            ]}
+                        />
+                    ))}
+                    <View
+                        style={[
+                            styles.progressSegment,
+                            { width: `${unallocatedPercentage}%`, backgroundColor: grayBorder },
+                        ]}
+                    />
+                </>
+            )}
         </View>
     );
 }

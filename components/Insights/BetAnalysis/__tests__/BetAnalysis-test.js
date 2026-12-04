@@ -22,6 +22,14 @@ it('shows all nine clearly labeled sample categories independently of streak', a
         'The Line Is Moving',
         'Is the Risk Worth the Return?',
     ].forEach(title => expect(text).toContain(title));
+    [
+        'All 10 of the latest sample stakes were within the selected unit range.',
+        'After 4 of the last 6 sample losses, the next stake was larger.',
+        'Sample stakes exceeded the daily limit on 2 of the last 7 days.',
+        'Three sample bets on one event put $45 at risk.',
+        'A $30 sample parlay vs. $10 singles on each of its 3 legs.',
+        '6 wins from 10, but a $10 net loss in this sample.',
+    ].forEach(evidence => expect(text).toContain(evidence));
     await act(async () => tree.unmount());
 });
 
@@ -37,6 +45,10 @@ it('shows the equal-stake parlay comparison, market timeline, and both odds-risk
     expect(text).toContain('11:00 AM · After -145');
     expect(text).toContain('RISKING A LOT FOR A LITTLE · -600');
     expect(text).toContain('A LOT ON A LONGSHOT · +350');
+    expect(text).toContain('10 EXAMPLE BETS · -200 EACH');
+    expect(text).toContain('6 of 10 · 60%');
+    expect(text).toContain('Net result -$10');
+    expect(text).toContain('Prices shown as American odds, not a change in points.');
     await act(async () => tree.unmount());
 });
 

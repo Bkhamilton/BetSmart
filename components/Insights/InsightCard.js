@@ -26,7 +26,7 @@ export default function InsightCard({ title, kind, observation, takeaway, width,
 const styles = StyleSheet.create({
     card: {
         borderWidth: 1,
-        borderRadius: 16,
+        borderRadius: 12,
         padding: 16,
         marginRight: 16,
     },
@@ -48,7 +48,7 @@ const styles = StyleSheet.create({
         letterSpacing: 0.5,
     },
     title: {
-        fontSize: 20,
+        fontSize: 18,
         fontWeight: '700',
         marginBottom: 6,
     },
@@ -57,8 +57,8 @@ const styles = StyleSheet.create({
         lineHeight: 20,
     },
     visual: {
-        marginTop: 16,
-        marginBottom: 16,
+        marginTop: 12,
+        marginBottom: 12,
     },
     takeaway: {
         borderTopWidth: 1,

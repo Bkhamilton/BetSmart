@@ -4,46 +4,51 @@ import { HistorySyncContext } from '@/contexts/HistorySyncContext';
 import useTheme from '@/hooks/useTheme';
 
 const labels = {
-    unavailable: 'History sync unavailable',
-    pending: 'History sync pending',
-    syncing: 'Syncing history…',
-    synced: 'Last history sync completed',
-    failed: 'History sync failed',
+    unavailable: 'Unavailable',
+    pending: 'Pending',
+    syncing: 'Syncing',
+    synced: 'Synced',
+    failed: 'Failed',
 };
 
 export default function HistorySyncStatus() {
     const { status, retry, hasHistoryWarning, warningStorageUnavailable } = useContext(HistorySyncContext);
     const theme = useTheme();
+    const disabled = status === 'syncing' || status === 'unavailable';
+    const statusColor = status === 'synced' ? theme.accentGreen : status === 'failed' ? theme.redText : theme.grayText;
+
     return (
         <View style={[styles.container, { borderColor: theme.grayBorder, backgroundColor: theme.grayBackground }]}>
-            <View style={styles.message}>
-                <Text accessibilityLiveRegion="polite" style={{ color: theme.text }}>
-                    {labels[status]}
-                </Text>
-                <Text style={{ color: theme.text }}>
-                    Sync includes betting history only. Balances and transactions are not synced.
-                </Text>
-                {hasHistoryWarning && (
-                    <Text accessibilityLiveRegion="polite" style={{ color: theme.text }}>
-                        Some betting history may be missing historical details, such as game, team, league or sportsbook information.
+            <View style={styles.row}>
+                <View style={styles.message}>
+                    <Text style={[styles.title, { color: theme.text }]}>History Sync</Text>
+                    <Text accessibilityLiveRegion="polite" style={[styles.status, { color: theme.text }]}>
+                        <Text style={{ color: statusColor }}>● </Text>{labels[status]}
                     </Text>
-                )}
-                {warningStorageUnavailable && (
-                    <Text accessibilityLiveRegion="polite" style={{ color: theme.text }}>
-                        History notices could not be saved or loaded on this device.
-                    </Text>
-                )}
-                {status === 'failed' && (
-                    <Text style={{ color: theme.text }}>
-                        Check your connection and retry. Changes saved on this device are retained.
-                    </Text>
-                )}
-            </View>
-            {(status === 'failed' || status === 'pending') && (
-                <Pressable accessibilityRole="button" accessibilityLabel="Retry history sync"
-                    onPress={retry} style={styles.button}>
-                    <Text style={{ color: theme.text, fontWeight: '600' }}>Retry</Text>
+                </View>
+                <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Sync history"
+                    accessibilityState={{ disabled }}
+                    disabled={disabled}
+                    onPress={retry}
+                    style={[styles.button, disabled && styles.disabled]}
+                >
+                    <Text style={{ color: theme.text, fontWeight: '600' }}>Sync</Text>
                 </Pressable>
+            </View>
+            <Text style={[styles.detail, { color: theme.grayText }]}>
+                History only; balances and transactions aren't synced.
+            </Text>
+            {hasHistoryWarning && (
+                <Text accessibilityLiveRegion="polite" style={[styles.detail, { color: theme.text }]}>
+                    Some history may be missing details.
+                </Text>
+            )}
+            {warningStorageUnavailable && (
+                <Text accessibilityLiveRegion="polite" style={[styles.detail, { color: theme.text }]}>
+                    History notices couldn't be saved or loaded.
+                </Text>
             )}
         </View>
     );
@@ -57,10 +62,17 @@ const styles = StyleSheet.create({
         minHeight: 48,
         borderWidth: 1,
         borderRadius: 8,
+        paddingVertical: 8,
+    },
+    row: {
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'space-between',
     },
-    message: { flex: 1, paddingVertical: 8 },
+    message: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' },
+    title: { fontSize: 16, fontWeight: '500', marginRight: 10 },
+    status: { fontSize: 13 },
+    detail: { fontSize: 12, marginTop: 2 },
     button: { minHeight: 44, minWidth: 44, alignItems: 'center', justifyContent: 'center' },
+    disabled: { opacity: 0.5 },
 });

@@ -38,10 +38,14 @@ export default function BankrollManagement() {
             <View style={[styles.mainContainer, { backgroundColor: grayBackground, borderColor: grayBorder }]}>
                 {!hasBankroll ? (
                     <>
-                        <Text style={styles.emptyTitle}>Set up your bankroll</Text>
-                        <Text style={styles.emptyDescription}>
+                        <ClearView style={styles.emptySummary}>
+                            <Text style={{ fontSize: 18 }}>Total Bankroll</Text>
+                            <Text style={{ fontSize: 18, fontWeight: '600' }}>Not set</Text>
+                        </ClearView>
+                        <ProgressBar empty segments={[]} unallocatedPercentage={0} />
+                        <Text style={[styles.emptyDescription, { marginTop: 8 }]}>
                             {signedIn
-                                ? 'Set a bankroll amount greater than zero in your preferences to see how your recorded sportsbook balances compare with your budget. This is a tracking tool, not an enforced spending limit.'
+                                ? 'Set a bankroll above zero in preferences to compare recorded balances. Tracking only—not an enforced spending limit.'
                                 : 'Sign in and set up your preferences to use Bankroll Management.'}
                         </Text>
                         {signedIn && (
@@ -81,9 +85,12 @@ export default function BankrollManagement() {
 }
 
 const styles = StyleSheet.create({
-    emptyTitle: {
-        fontSize: 16,
-        fontWeight: '600',
+    emptySummary: {
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        justifyContent: 'space-between',
+        columnGap: 8,
+        rowGap: 4,
         marginBottom: 8,
     },
     emptyDescription: {

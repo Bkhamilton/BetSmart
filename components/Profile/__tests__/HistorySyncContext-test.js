@@ -398,7 +398,7 @@ it('persists and displays upload warnings even when pending work prevents a pull
   expect(pullHistory).not.toHaveBeenCalled();
   expect(current.status).toBe('failed');
   expect(current.hasHistoryWarning).toBe(true);
-  expect(JSON.stringify(tree.toJSON())).toContain('Some betting history may be missing historical details');
+  expect(JSON.stringify(tree.toJSON())).toContain('Some history may be missing details');
   expect(JSON.stringify(tree.toJSON())).not.toContain('private-id');
   expect([...saved.values()]).toEqual(['1']);
   expect(JSON.stringify([...saved])).not.toContain('private-id');
